@@ -1,0 +1,5 @@
+@host = http://localhost:5013
+
+### Настройки карты 2ГИС
+GET {{host}}/api/Map/config
+Accept: application/json

@@ -1,0 +1,24 @@
+# Сборка
+bin/
+obj/
+*.user
+*.suo
+
+# IDE
+.idea/
+.vs/
+.vscode/
+
+# Секреты: строка подключения к БД, ключ 2ГИС (шаблон — appsettings.Local.example.json)
+appsettings.Local.json
+
+# Загруженные пользователями фото
+TrashTrack.Mvc/wwwroot/uploads/
+
+# Результаты обучения YOLO (сама модель AiModels/*.onnx коммитится)
+runs/
+Training/datasets/
+*.pt
+
+.DS_Store
+Thumbs.db

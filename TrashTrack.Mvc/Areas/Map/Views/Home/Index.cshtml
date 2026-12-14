@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = "TrashTrack — карта";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+    <script src="https://mapgl.2gis.com/api/js/v1"></script>
+</head>
+<body class="map-body">
+<header class="topbar">
+    <a class="brand" href="/MainMenu/Home/Index"><img src="~/images/favicon.svg" alt=""> TrashTrack</a>
+    <nav>
+        <a href="/MainMenu/Home/Index">Главная</a>
+        <a href="/Analysis/Home/Index">ИИ-анализ</a>
+        <a href="/Map/Home/Index" class="active">Карта</a>
+        <a href="/swagger">API</a>
+    </nav>
+</header>
+
+<main class="map-wrap">
+    <div id="map" class="map"></div>
+    <div class="map-message" id="map-message" hidden></div>
+</main>
+
+<script src="~/js/common.js" asp-append-version="true"></script>
+<script src="~/js/map.js" asp-append-version="true"></script>
+<script>
+    TTMap.create('map', 'map-message');
+</script>
+</body>
+</html>

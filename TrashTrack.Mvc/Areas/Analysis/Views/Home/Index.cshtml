@@ -1,0 +1,61 @@
+@{
+    ViewData["Title"] = "TrashTrack — ИИ-анализ фото";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="/MainMenu/Home/Index"><img src="~/images/favicon.svg" alt=""> TrashTrack</a>
+    <nav>
+        <a href="/MainMenu/Home/Index">Главная</a>
+        <a href="/Analysis/Home/Index" class="active">ИИ-анализ</a>
+        <a href="/Map/Home/Index">Карта</a>
+        <a href="/swagger">API</a>
+    </nav>
+</header>
+
+<main class="page">
+    <section class="hero">
+        <h1>ИИ-анализ фото</h1>
+        <p>Сфотографируйте контейнерную площадку — нейросеть оценит заполненность баков и найдёт мусор рядом.</p>
+    </section>
+
+    <div class="status-line" id="model-status">Проверяем модель…</div>
+
+    <div class="analysis-grid">
+        <section class="panel">
+            <h2>Фото</h2>
+            <label class="dropzone" id="dropzone">
+                <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+                <span id="dropzone-text">Нажмите, чтобы сделать или выбрать фото</span>
+            </label>
+            <div class="preview" id="preview" hidden>
+                <canvas id="canvas"></canvas>
+            </div>
+            <div class="row">
+                <button class="btn" id="analyze-btn" type="button" disabled>POST /api/Analysis</button>
+                <button class="btn btn-ghost" id="status-btn" type="button">GET /api/Analysis/status</button>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Результат</h2>
+            <div id="summary" class="summary" hidden></div>
+            <div id="detections" class="detections"></div>
+            <pre class="output" id="output">Выберите фото и нажмите «POST /api/Analysis».</pre>
+        </section>
+    </div>
+</main>
+
+<script src="~/js/common.js" asp-append-version="true"></script>
+<script src="~/js/analysis.js" asp-append-version="true"></script>
+</body>
+</html>

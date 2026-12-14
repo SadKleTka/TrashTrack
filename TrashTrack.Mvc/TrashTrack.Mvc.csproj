@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>TrashTrack.Mvc</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.5"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.10">
+          <PrivateAssets>all</PrivateAssets>
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+        <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\DomainModel\Models\Models.csproj" />
+      <ProjectReference Include="..\Service\Common\Common.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <!-- Обученная YOLO-модель копируется рядом с dll: путь Ai:ModelPath считается от папки запуска -->
+      <None Include="AiModels\**\*.onnx" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>

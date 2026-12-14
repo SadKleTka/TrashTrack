@@ -1,0 +1,70 @@
+@{
+    ViewData["Title"] = "TrashTrack — главная";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="/MainMenu/Home/Index"><img src="~/images/favicon.svg" alt=""> TrashTrack</a>
+    <nav>
+        <a href="/MainMenu/Home/Index" class="active">Главная</a>
+        <a href="/Analysis/Home/Index">ИИ-анализ</a>
+        <a href="/Map/Home/Index">Карта</a>
+        <a href="/swagger">API</a>
+    </nav>
+</header>
+
+<main class="page">
+    <section class="hero">
+        <h1>Чистые дворы Бишкека</h1>
+        <p>Каркас проекта. Разделы и функционал добавим позже.</p>
+    </section>
+
+    <div class="cards">
+        <a class="card" href="/Analysis/Home/Index">
+            <h2>ИИ-анализ</h2>
+            <p>YOLO оценивает заполненность бака по фото.</p>
+        </a>
+        <a class="card" href="/Map/Home/Index">
+            <h2>Карта</h2>
+            <p>Фрагмент центра Бишкека на 2ГИС MapGL.</p>
+        </a>
+        <a class="card" href="/swagger">
+            <h2>API</h2>
+            <p>Swagger со всеми методами.</p>
+        </a>
+    </div>
+
+    <section class="panel">
+        <h2>Проверка API</h2>
+        <div class="row">
+            <button class="btn" id="check-map-config" type="button">GET /api/Map/config</button>
+        </div>
+        <pre class="output" id="output">Нажмите кнопку, чтобы вызвать метод.</pre>
+    </section>
+</main>
+
+<script src="~/js/common.js" asp-append-version="true"></script>
+<script>
+    document.getElementById('check-map-config').addEventListener('click', async () => {
+        const out = document.getElementById('output');
+        out.textContent = 'Запрос…';
+        try {
+            const data = await TT.api('/api/Map/config');
+            if (data.key) data.key = data.key.slice(0, 4) + '…';
+            out.textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+            out.textContent = 'Ошибка: ' + e.message;
+        }
+    });
+</script>
+</body>
+</html>
