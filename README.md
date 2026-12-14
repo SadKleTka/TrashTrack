@@ -24,4 +24,15 @@ ASP.NET Core MVC (.NET 10), PostgreSQL + EF Core, YOLO11 → ONNX → OnnxRuntim
 2. Положите обученную модель в `TrashTrack.Mvc/AiModels/bins.onnx` (см. `TrashTrack.Mvc/AiModels/README.md`).
 3. `dotnet run --project TrashTrack.Mvc` → http://localhost:5013
 
+## Компьютер без доступа к nuget.org
+
+Пакеты ИИ (OnnxRuntime, ImageSharp) можно положить в репозиторий. На машине, где Restore прошёл:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/vendor-nuget.ps1
+git add -A; git commit -m "Локальные NuGet-пакеты для ИИ"; git push
+```
+
+Скрипт копирует пакеты со всеми зависимостями в `nuget-local/` и пишет `nuget.config`, который берёт их оттуда. Файлы больше 95 МБ переводятся в Git LFS. На другой машине достаточно `git pull` и Restore.
+
 Страницы: `/MainMenu/Home/Index`, `/Analysis/Home/Index` (ИИ-анализ фото), `/Map/Home/Index`, Swagger: `/swagger`.
