@@ -70,7 +70,7 @@ public sealed partial class YoloDetector : IYoloDetector, IDisposable
 
         var stopwatch = Stopwatch.StartNew();
 
-        using var picture = await Image.LoadAsync<Rgb24>(image, cancellationToken);
+        using var picture = await LoadImage(image, cancellationToken);
         // Фото с телефона часто повёрнуто через EXIF: приводим к тому виду, который видит человек
         picture.Mutate(x => x.AutoOrient());
 
@@ -89,6 +89,25 @@ public sealed partial class YoloDetector : IYoloDetector, IDisposable
             Detections = detections,
             ElapsedMs = stopwatch.ElapsedMilliseconds
         };
+    }
+
+    /// <summary>
+    /// Читаем картинку; ошибки ImageSharp превращаем в свои, чтобы сервисы не зависели от этой библиотеки
+    /// </summary>
+    private static async Task<Image<Rgb24>> LoadImage(Stream image, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await Image.LoadAsync<Rgb24>(image, cancellationToken);
+        }
+        catch (UnknownImageFormatException ex)
+        {
+            throw new InvalidImageException("Файл не похож на изображение", ex);
+        }
+        catch (InvalidImageContentException ex)
+        {
+            throw new InvalidImageException("Изображение повреждено", ex);
+        }
     }
 
     /// <summary>

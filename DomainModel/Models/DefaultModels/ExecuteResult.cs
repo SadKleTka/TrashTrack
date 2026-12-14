@@ -29,7 +29,7 @@ public class ExecuteResult
     /// <summary>
     /// Код сообщения для локализации на вызываемой стороне
     /// </summary>
-    public string MessageCode { get; set; }
+    public string MessageCode { get; set; } = string.Empty;
 
     /// <summary>
     /// State == ExecuteState.OK

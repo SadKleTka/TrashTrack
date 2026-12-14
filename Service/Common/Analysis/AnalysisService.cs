@@ -2,7 +2,6 @@ using DomainModel.Models.Model.Analysis;
 using Enum.Enums;
 using Manager.ServiceManager.Ai;
 using Microsoft.Extensions.Options;
-using SixLabors.ImageSharp;
 
 namespace Service.Common.Analysis;
 
@@ -30,13 +29,9 @@ public class AnalysisService : IAnalysisService
         {
             output = await _detector.DetectAsync(image, cancellationToken);
         }
-        catch (UnknownImageFormatException)
+        catch (InvalidImageException ex)
         {
-            return new AnalysisExecuteResult { State = ExecuteState.Error, Message = "Файл не похож на изображение", MessageCode = "415" };
-        }
-        catch (InvalidImageContentException)
-        {
-            return new AnalysisExecuteResult { State = ExecuteState.Error, Message = "Изображение повреждено", MessageCode = "415" };
+            return new AnalysisExecuteResult { State = ExecuteState.Error, Message = ex.Message, MessageCode = "415" };
         }
 
         var detections = output.Detections
