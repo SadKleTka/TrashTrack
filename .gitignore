@@ -22,3 +22,6 @@ Training/datasets/
 
 .DS_Store
 Thumbs.db
+
+# Служебное состояние плагинов Claude Code
+.omc/
