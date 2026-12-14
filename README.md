@@ -26,11 +26,11 @@ ASP.NET Core MVC (.NET 10), PostgreSQL + EF Core, YOLO11 → ONNX → OnnxRuntim
 
 ## Компьютер без доступа к nuget.org
 
-Пакеты ИИ (OnnxRuntime, ImageSharp) можно положить в репозиторий. На машине, где Restore прошёл:
+Пакеты ИИ (OnnxRuntime, ImageSharp) можно положить в репозиторий. На машине, где Restore прошёл (macOS, Windows, Linux), из корня репозитория:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File tools/vendor-nuget.ps1
-git add -A; git commit -m "Локальные NuGet-пакеты для ИИ"; git push
+```bash
+dotnet run tools/vendor-nuget.cs
+git add -A && git commit -m "Локальные NuGet-пакеты для ИИ" && git push
 ```
 
 Скрипт копирует пакеты со всеми зависимостями в `nuget-local/` и пишет `nuget.config`, который берёт их оттуда. Файлы больше 95 МБ переводятся в Git LFS. На другой машине достаточно `git pull` и Restore.
