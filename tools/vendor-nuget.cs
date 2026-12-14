@@ -5,22 +5,33 @@
 //   dotnet run tools/vendor-nuget.cs
 // Потом: git add -A && git commit -m "Локальные NuGet-пакеты для ИИ" && git push
 //
-// Необязательные параметры: --roots Id1,Id2   --assets путь/к/project.assets.json
+// Необязательные параметры: --roots Id1,Id2   --assets путь/к/project.assets.json   --trim-over 95
+//
+// Пакеты больше --trim-over МБ (OnnxRuntime) обрезаются: из runtimes/ остаются только Windows, macOS и Linux
+// (без iOS, Android и т.п.), подпись .signature.p7s удаляется — после обрезки она всё равно не сойдётся,
+// а неподписанные пакеты из локальной папки NuGet принимает. Так пакет влезает в GitHub без Git LFS.
 
 // Без AOT: иначе dotnet run тянет с nuget.org пакет компилятора, а скрипту он не нужен
 #:property PublishAot=false
 
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 
 var roots = new List<string> { "Microsoft.ML.OnnxRuntime", "SixLabors.ImageSharp" };
 var assetsRelative = Path.Combine("Manager", "ServiceManager", "obj", "project.assets.json");
+var trimOverMb = 95.0;
+var keepRuntimes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+{
+    "win-x64", "win-arm64", "osx-x64", "osx-arm64", "linux-x64", "linux-arm64"
+};
 
 for (var i = 0; i < args.Length - 1; i++)
 {
     if (args[i] == "--roots") roots = args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
     if (args[i] == "--assets") assetsRelative = args[i + 1];
+    if (args[i] == "--trim-over") trimOverMb = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
 }
 
 var repo = FindRepoRoot(Directory.GetCurrentDirectory())
@@ -83,11 +94,20 @@ foreach (var id in needed.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
     if (!File.Exists(source))
         Fail($"Нет файла {source}");
 
-    File.Copy(source, Path.Combine(feed, Path.GetFileName(source)), overwrite: true);
-    var sizeMb = new FileInfo(source).Length / 1024.0 / 1024.0;
+    var destination = Path.Combine(feed, Path.GetFileName(source));
+    File.Copy(source, destination, overwrite: true);
+    var sizeMb = ToMb(new FileInfo(source).Length);
+    var note = "";
+    if (sizeMb > trimOverMb)
+    {
+        var trimmedMb = ToMb(TrimPackage(destination, keepRuntimes));
+        note = $"  обрезан с {sizeMb:F1} МБ (оставлены {string.Join(", ", keepRuntimes)})";
+        sizeMb = trimmedMb;
+    }
+
     hasLarge |= sizeMb > 95;
     copied.Add(realId);
-    Console.WriteLine($"{realId,-50} {version,-10} {sizeMb,8:F1} MB");
+    Console.WriteLine($"{realId,-50} {version,-10} {sizeMb,8:F1} MB{note}");
 }
 
 // nuget.config: эти пакеты берутся только из nuget-local, остальное — с nuget.org
@@ -129,6 +149,36 @@ if (hasLarge)
 
 Console.WriteLine("Дальше: git add -A && git commit -m \"Локальные NuGet-пакеты для ИИ\" && git push");
 return 0;
+
+static double ToMb(long bytes) => bytes / 1024.0 / 1024.0;
+
+// Пересобирает .nupkg без чужих платформ в runtimes/ и без подписи; возвращает новый размер
+static long TrimPackage(string path, HashSet<string> keepRuntimes)
+{
+    var temp = path + ".tmp";
+    using (var source = ZipFile.OpenRead(path))
+    using (var target = ZipFile.Open(temp, ZipArchiveMode.Create))
+    {
+        foreach (var entry in source.Entries)
+        {
+            if (entry.FullName.Equals(".signature.p7s", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var parts = entry.FullName.Split('/');
+            if (parts.Length > 2 && parts[0].Equals("runtimes", StringComparison.OrdinalIgnoreCase) && !keepRuntimes.Contains(parts[1]))
+                continue;
+
+            var copy = target.CreateEntry(entry.FullName, CompressionLevel.Optimal);
+            try { copy.LastWriteTime = entry.LastWriteTime; } catch (ArgumentOutOfRangeException) { }
+            using var input = entry.Open();
+            using var output = copy.Open();
+            input.CopyTo(output);
+        }
+    }
+
+    File.Move(temp, path, overwrite: true);
+    return new FileInfo(path).Length;
+}
 
 static string? FindRepoRoot(string start)
 {

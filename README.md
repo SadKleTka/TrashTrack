@@ -33,6 +33,6 @@ dotnet run tools/vendor-nuget.cs
 git add -A && git commit -m "Локальные NuGet-пакеты для ИИ" && git push
 ```
 
-Скрипт копирует пакеты со всеми зависимостями в `nuget-local/` и пишет `nuget.config`, который берёт их оттуда. Файлы больше 95 МБ переводятся в Git LFS. На другой машине достаточно `git pull` и Restore.
+Скрипт копирует пакеты со всеми зависимостями в `nuget-local/` и пишет `nuget.config`, который берёт их оттуда. Пакеты больше 95 МБ (OnnxRuntime) обрезаются: остаются нативные библиотеки только для Windows, macOS и Linux, подпись снимается — так файл влезает в GitHub без Git LFS. Если даже после обрезки файл больше 95 МБ, скрипт попросит поставить Git LFS. На другой машине достаточно `git pull` и Restore.
 
 Страницы: `/MainMenu/Home/Index`, `/Analysis/Home/Index` (ИИ-анализ фото), `/Map/Home/Index`, Swagger: `/swagger`.
