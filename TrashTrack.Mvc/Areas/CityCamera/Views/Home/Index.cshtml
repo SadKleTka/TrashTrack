@@ -1,0 +1,68 @@
+@{
+    ViewData["Title"] = "TrashTrack — муниципальная камера";
+    ViewData["Nav"] = "camera";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+</head>
+<body>
+<partial name="~/Areas/_Header.cshtml" />
+
+<main class="page page-wide">
+    <section class="hero">
+        <h1>Муниципальная камера (демо)</h1>
+        <p>Телефон изображает городскую камеру над контейнерной площадкой. Каждые несколько секунд кадр уходит
+            в ИИ (<code>POST /api/Analysis</code>). Как только бак <b>заполнился</b>, камера сама отправляет кадр
+            в Тазалык (<code>POST /api/Report/camera</code>) и площадка появляется на карте мусоровоза.</p>
+    </section>
+
+    <div class="cctv-grid">
+        <div class="cctv" id="cctv">
+            <video id="video" playsinline muted></video>
+            <canvas id="overlay"></canvas>
+            <div class="cctv-top">
+                <span class="cctv-rec" id="rec">● REC</span>
+                <span id="cam-name">КАМ-01</span>
+                <span id="clock"></span>
+            </div>
+            <div class="cctv-bottom" id="cctv-status">Камера выключена</div>
+            <div class="cctv-alert" id="alert" hidden>БАК ЗАПОЛНИЛСЯ · ВЫЗВАН МУСОРОВОЗ</div>
+        </div>
+
+        <section class="panel">
+            <h2>Управление</h2>
+            <form class="form" id="settings" onsubmit="return false">
+                <label>Название камеры
+                    <input id="name-input" value="КАМ-01">
+                </label>
+                <label>Кадр в ИИ каждые
+                    <select id="interval">
+                        <option value="2000">2 секунды</option>
+                        <option value="4000" selected>4 секунды</option>
+                        <option value="8000">8 секунд</option>
+                    </select>
+                </label>
+            </form>
+            <div class="status-line" id="geo-status">Место камеры: ещё не определено</div>
+            <div class="row">
+                <button class="btn" id="start" type="button">Включить камеру</button>
+                <button class="btn btn-ghost" id="stop" type="button" hidden>Выключить</button>
+            </div>
+            <h2>Журнал</h2>
+            <ul class="log" id="log"></ul>
+        </section>
+    </div>
+</main>
+
+<script src="~/js/common.js" asp-append-version="true"></script>
+<script src="~/js/camera.js" asp-append-version="true"></script>
+<script src="~/js/citycamera.js" asp-append-version="true"></script>
+</body>
+</html>

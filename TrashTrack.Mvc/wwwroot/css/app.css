@@ -12,6 +12,9 @@
 
 * { box-sizing: border-box; }
 
+/* hidden сильнее любых display: flex/grid ниже */
+[hidden] { display: none !important; }
+
 body {
     margin: 0;
     background: var(--bg);
@@ -41,7 +44,7 @@ a { color: inherit; }
 
 .brand img { width: 28px; height: 28px; }
 
-.topbar nav { display: flex; gap: 4px; }
+.topbar nav { display: flex; gap: 4px; flex-wrap: wrap; }
 
 .topbar nav a {
     padding: 6px 12px;
@@ -192,3 +195,181 @@ a { color: inherit; }
     font-size: 13px;
 }
 .detection i { width: 10px; height: 10px; border-radius: 50%; }
+
+/* Шапка на телефоне: пункты меню прокручиваются вбок */
+@media (max-width: 760px) {
+    .topbar { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 16px; }
+    .topbar nav { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+    .topbar nav a { white-space: nowrap; }
+    .page { padding: 20px 16px 40px; }
+    .hero h1 { font-size: 26px; }
+}
+
+.page-narrow { max-width: 480px; }
+.page-wide { max-width: 1200px; }
+.muted { color: var(--muted); }
+.text-red { color: #dc2626; }
+.btn-small { padding: 6px 12px; font-size: 14px; text-decoration: none; display: inline-block; }
+
+/* Формы */
+.form { display: flex; flex-direction: column; gap: 14px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; }
+.form label small { font-weight: 400; color: var(--muted); }
+.form input, .form select {
+    font: inherit;
+    font-weight: 400;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+}
+.form input:focus, .form select:focus { outline: 2px solid #bbf7d0; border-color: var(--accent); }
+.form-error { padding: 10px 12px; border-radius: 8px; background: #fdecec; color: #a61b1b; white-space: pre-line; }
+code { background: #eef1ee; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+
+/* Вкладки */
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.tab {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font: inherit;
+    cursor: pointer;
+}
+.tab.active { background: #e7f6ec; border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
+
+/* Камера на странице «Сообщить о баке» */
+.camera-box {
+    position: relative;
+    margin: 12px 0;
+    aspect-ratio: 4 / 3;
+    background: #111;
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+.camera-box video, .camera-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.camera-placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #9ca3af; }
+.summary-ok { background: #e7f6ec; }
+
+/* Список проверок */
+.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.check { display: flex; gap: 10px; align-items: flex-start; }
+.check i {
+    flex: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-style: normal; font-weight: 700; font-size: 13px; color: #fff;
+}
+.check div { display: flex; flex-direction: column; }
+.check span { color: var(--muted); font-size: 14px; }
+.check-passed i { background: var(--accent); }
+.check-failed i { background: #dc2626; }
+.check-info i { background: #94a3b8; }
+.check-failed b { color: #a61b1b; }
+
+.steps { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Муниципальная камера */
+.cctv-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .cctv-grid { grid-template-columns: 1fr; } }
+.cctv {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #0b0f0d;
+    border-radius: var(--radius);
+    overflow: hidden;
+    font-family: ui-monospace, Consolas, monospace;
+}
+.cctv video { width: 100%; height: 100%; object-fit: contain; display: block; filter: saturate(.8) contrast(1.05); }
+.cctv canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cctv-top, .cctv-bottom {
+    position: absolute; left: 0; right: 0;
+    display: flex; gap: 16px; justify-content: space-between;
+    padding: 8px 12px;
+    color: #e5e7eb; font-size: 13px;
+    background: linear-gradient(rgba(0,0,0,.55), transparent);
+    text-shadow: 0 1px 2px #000;
+}
+.cctv-top { top: 0; }
+.cctv-bottom { bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
+.cctv-rec { color: #6b7280; }
+.cctv-rec.on { color: #ef4444; animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.cctv-alert {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 12px 18px;
+    background: rgba(220, 38, 38, .92); color: #fff;
+    font-weight: 700; letter-spacing: .04em; border-radius: 8px;
+}
+.log { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; font-size: 13px; }
+.log li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.log time { color: var(--muted); margin-right: 6px; font-family: ui-monospace, Consolas, monospace; }
+.log-ok { color: var(--accent-dark); font-weight: 600; }
+.log-error { color: #a61b1b; }
+
+/* Карта мусоровоза: панель слева поверх карты */
+.map-panel {
+    position: absolute; top: 12px; left: 12px; bottom: 12px;
+    width: 340px;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 14px;
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 6px 24px rgba(0,0,0,.12);
+}
+@media (max-width: 760px) {
+    .map-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 46vh; }
+}
+.map-panel > * { flex-shrink: 0; }
+.map-panel h3 { margin: 6px 0 0; font-size: 15px; }
+.map-panel .row { margin: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.panel-head div { display: flex; flex-direction: column; }
+.panel-head small, .panel-stats small { color: var(--muted); font-size: 12px; }
+.panel-stats small { display: block; margin-top: 2px; }
+.panel-stats { display: block; padding: 10px 12px; background: #f1f3f1; border-radius: 8px; }
+.check-line { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+.route-info { display: flex; flex-direction: column; padding: 10px 12px; background: #eff6ff; border-radius: 8px; color: #1e3a8a; }
+.route-info small { color: #475569; }
+.bin-card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.bin-card img { display: block; width: 100%; max-height: 180px; object-fit: cover; }
+.bin-card-body { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
+.bin-card-body small { color: var(--muted); }
+.bin-card .row { margin-top: 8px; }
+.bin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.bin-list li { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 8px; cursor: pointer; }
+.bin-list li:hover, .bin-list li.active { background: #f1f3f1; }
+.bin-list li.empty { cursor: default; color: var(--muted); }
+.bin-list li > i { flex: none; width: 12px; height: 12px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.bin-list li div { display: flex; flex-direction: column; min-width: 0; }
+.bin-list small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stop-index, .stop-number {
+    flex: none;
+    width: 22px; height: 22px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: #2563eb; color: #fff;
+    font-weight: 700; font-size: 12px;
+}
+.stop-number { border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.stop-finish {
+    padding: 4px 8px; border-radius: 6px;
+    background: #1e3a8a; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+
+/* Всплывающие сообщения */
+#toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+    padding: 10px 14px; border-radius: 8px;
+    background: #1f2937; color: #fff;
+    box-shadow: 0 4px 14px rgba(0,0,0,.2);
+    transition: opacity .3s;
+}
+.toast-ok { background: var(--accent-dark); }
+.toast-warn { background: #b45309; }
+.toast-error { background: #b91c1c; }
+.toast-hide { opacity: 0; }

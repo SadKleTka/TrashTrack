@@ -1,0 +1,15 @@
+@* Шапка всех страниц. Активный пункт — ViewData["Nav"] *@
+@{
+    var active = ViewData["Nav"] as string ?? "";
+    string Cls(string name) => name == active ? "active" : "";
+}
+<header class="topbar">
+    <a class="brand" href="/MainMenu/Home/Index"><img src="~/images/favicon.svg" alt=""> TrashTrack</a>
+    <nav>
+        <a href="/MainMenu/Home/Index" class="@Cls("main")">Главная</a>
+        <a href="/Report/Home/Index" class="@Cls("report")">Сообщить о баке</a>
+        <a href="/CityCamera/Home/Index" class="@Cls("camera")">Камера города</a>
+        <a href="/Analysis/Home/Index" class="@Cls("analysis")">ИИ-анализ</a>
+        <a href="/Map/Home/Index" class="@Cls("map")">Карта Тазалыка</a>
+    </nav>
+</header>

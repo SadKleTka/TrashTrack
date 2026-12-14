@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "TrashTrack — главная";
+    ViewData["Nav"] = "main";
     Layout = null;
 }
 <!DOCTYPE html>
@@ -12,59 +13,46 @@
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
 </head>
 <body>
-<header class="topbar">
-    <a class="brand" href="/MainMenu/Home/Index"><img src="~/images/favicon.svg" alt=""> TrashTrack</a>
-    <nav>
-        <a href="/MainMenu/Home/Index" class="active">Главная</a>
-        <a href="/Analysis/Home/Index">ИИ-анализ</a>
-        <a href="/Map/Home/Index">Карта</a>
-        <a href="/swagger">API</a>
-    </nav>
-</header>
+<partial name="~/Areas/_Header.cshtml" />
 
 <main class="page">
     <section class="hero">
         <h1>Чистые дворы Бишкека</h1>
-        <p>Каркас проекта. Разделы и функционал добавим позже.</p>
+        <p>Жители и городские камеры фотографируют контейнерные площадки, ИИ оценивает заполненность,
+            а мусоровоз Тазалыка едет только туда, где бак действительно полный.</p>
     </section>
 
     <div class="cards">
-        <a class="card" href="/Analysis/Home/Index">
-            <h2>ИИ-анализ</h2>
-            <p>YOLO оценивает заполненность бака по фото.</p>
+        <a class="card" href="/Report/Home/Index">
+            <h2>📷 Сообщить о баке</h2>
+            <p>Сфотографируйте площадку камерой (место — ваша геолокация) или загрузите фото со ссылкой 2ГИС.</p>
+        </a>
+        <a class="card" href="/CityCamera/Home/Index">
+            <h2>🎥 Камера города</h2>
+            <p>Демо муниципальной камеры: бак заполнился — мусоровоз вызван сам.</p>
         </a>
         <a class="card" href="/Map/Home/Index">
-            <h2>Карта</h2>
-            <p>Фрагмент центра Бишкека на 2ГИС MapGL.</p>
+            <h2>🚛 Карта Тазалыка</h2>
+            <p>Только для сотрудников: полные баки на карте 2ГИС и маршрут объезда до полигона.</p>
         </a>
-        <a class="card" href="/swagger">
-            <h2>API</h2>
-            <p>Swagger со всеми методами.</p>
+        <a class="card" href="/Analysis/Home/Index">
+            <h2>🧠 ИИ-анализ</h2>
+            <p>YOLO на любом фото: рамки, заполненность, урна или контейнер.</p>
         </a>
     </div>
 
     <section class="panel">
-        <h2>Проверка API</h2>
+        <h2>Как фото попадает на карту</h2>
+        <ol class="steps">
+            <li><b>Проверка повтора</b> — одно и то же фото дважды не принимается.</li>
+            <li><b>Проверка места</b> — камера: геолокация телефона точнее 100 м; загрузка: геометка фото не дальше 150 м от точки из ссылки 2ГИС и снято не раньше 48 часов назад.</li>
+            <li><b>ИИ</b> — на фото должен быть контейнер для мусоровоза или куча мусора; урны отклоняются.</li>
+            <li><b>Карта</b> — фото в радиусе 30 м от известной площадки обновляет её, иначе появляется новая площадка.</li>
+        </ol>
         <div class="row">
-            <button class="btn" id="check-map-config" type="button">GET /api/Map/config</button>
+            <a class="btn btn-ghost" href="/swagger">Swagger: все методы API</a>
         </div>
-        <pre class="output" id="output">Нажмите кнопку, чтобы вызвать метод.</pre>
     </section>
 </main>
-
-<script src="~/js/common.js" asp-append-version="true"></script>
-<script>
-    document.getElementById('check-map-config').addEventListener('click', async () => {
-        const out = document.getElementById('output');
-        out.textContent = 'Запрос…';
-        try {
-            const data = await TT.api('/api/Map/config');
-            if (data.key) data.key = data.key.slice(0, 4) + '…';
-            out.textContent = JSON.stringify(data, null, 2);
-        } catch (e) {
-            out.textContent = 'Ошибка: ' + e.message;
-        }
-    });
-</script>
 </body>
 </html>

@@ -49,4 +49,10 @@ public class AiClassRule
     /// Для мусора вне бака: его тип
     /// </summary>
     public WasteType? WasteType { get; set; }
+
+    /// <summary>
+    /// Своя минимальная уверенность для класса (например, повыше для overfull, чтобы не было ложных тревог).
+    /// Null — общий ConfidenceThreshold
+    /// </summary>
+    public float? MinConfidence { get; set; }
 }

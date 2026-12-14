@@ -1,7 +1,7 @@
-namespace Service.Common.Map;
+namespace Manager.ServiceManager.TwoGis;
 
 /// <summary>
-/// Настройки карты 2ГИС (MapGL JS API) из секции "TwoGis" в appsettings
+/// Настройки 2ГИС (карта MapGL, маршруты, поиск объектов) из секции "TwoGis" в appsettings
 /// </summary>
 public class TwoGisOptions
 {
@@ -36,4 +36,19 @@ public class TwoGisOptions
     /// Северо-восточный угол разрешённой области: [долгота, широта]
     /// </summary>
     public double[] NorthEast { get; set; } = [];
+
+    /// <summary>
+    /// Адрес Routing API (маршруты по дорогам)
+    /// </summary>
+    public string RoutingUrl { get; set; } = "https://routing.api.2gis.com/routing/7.0.0/global";
+
+    /// <summary>
+    /// Адрес Places API (поиск объектов)
+    /// </summary>
+    public string CatalogUrl { get; set; } = "https://catalog.api.2gis.com/3.0/items";
+
+    /// <summary>
+    /// Вид транспорта для маршрута: driving или truck (truck — если ключ его поддерживает)
+    /// </summary>
+    public string Transport { get; set; } = "driving";
 }

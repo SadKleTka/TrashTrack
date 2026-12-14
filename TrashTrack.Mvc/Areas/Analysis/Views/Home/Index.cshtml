@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "TrashTrack — ИИ-анализ фото";
+    ViewData["Nav"] = "analysis";
     Layout = null;
 }
 <!DOCTYPE html>
@@ -12,15 +13,7 @@
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
 </head>
 <body>
-<header class="topbar">
-    <a class="brand" href="/MainMenu/Home/Index"><img src="~/images/favicon.svg" alt=""> TrashTrack</a>
-    <nav>
-        <a href="/MainMenu/Home/Index">Главная</a>
-        <a href="/Analysis/Home/Index" class="active">ИИ-анализ</a>
-        <a href="/Map/Home/Index">Карта</a>
-        <a href="/swagger">API</a>
-    </nav>
-</header>
+<partial name="~/Areas/_Header.cshtml" />
 
 <main class="page">
     <section class="hero">

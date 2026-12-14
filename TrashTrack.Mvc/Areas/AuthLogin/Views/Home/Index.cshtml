@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "TrashTrack — вход для сотрудников";
+    ViewData["Nav"] = "map";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+</head>
+<body>
+<partial name="~/Areas/_Header.cshtml" />
+
+<main class="page page-narrow">
+    <section class="hero">
+        <h1>Вход для сотрудников</h1>
+        <p>Карта мусоровоза доступна только водителям и диспетчерам Тазалыка.</p>
+    </section>
+
+    <form class="panel form" id="login-form">
+        <label>Логин или почта
+            <input name="login" autocomplete="username" required>
+        </label>
+        <label>Пароль
+            <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <div class="form-error" id="error" hidden></div>
+        <button class="btn" type="submit">Войти</button>
+        <p class="muted">Нет аккаунта? <a href="/AuthRegister/Home/Index">Регистрация по коду сотрудника</a></p>
+    </form>
+</main>
+
+<script src="~/js/common.js" asp-append-version="true"></script>
+<script src="~/js/auth.js" asp-append-version="true"></script>
+<script>TTAuth.initLogin('login-form', 'error');</script>
+</body>
+</html>

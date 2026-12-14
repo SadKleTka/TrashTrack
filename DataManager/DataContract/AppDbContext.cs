@@ -1,3 +1,4 @@
+using DomainModel.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
 namespace DataManager.DataContract;
@@ -10,10 +11,36 @@ public class AppDbContext : DbContext
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options) {}
 
-    // Сюда добавляются DbSet<...> сущностей из DomainModel/Models/Entity
+    /// <summary>
+    /// Сотрудники Тазалыка
+    /// </summary>
+    public DbSet<User> Users { get; set; }
+
+    /// <summary>
+    /// Контейнерные площадки
+    /// </summary>
+    public DbSet<Bin> Bins { get; set; }
+
+    /// <summary>
+    /// Присланные фото площадок
+    /// </summary>
+    public DbSet<BinReport> BinReports { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<User>().HasIndex(e => e.Username).IsUnique();
+        modelBuilder.Entity<User>().HasIndex(e => e.Email).IsUnique();
+
+        // Поиск соседних площадок идёт по прямоугольнику широта/долгота
+        modelBuilder.Entity<Bin>().HasIndex(e => new { e.Latitude, e.Longitude });
+
+        modelBuilder.Entity<BinReport>().HasIndex(e => e.PhotoHash);
+        modelBuilder.Entity<BinReport>()
+            .HasOne(r => r.Bin)
+            .WithMany(b => b.Reports)
+            .HasForeignKey(r => r.BinId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

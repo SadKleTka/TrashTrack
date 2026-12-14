@@ -23,6 +23,21 @@ public class AnalysisResult
     public bool HasGarbageNearby { get; set; }
 
     /// <summary>
+    /// Сколько найдено контейнеров, которые вывозит мусоровоз
+    /// </summary>
+    public int BinCount { get; set; }
+
+    /// <summary>
+    /// Сколько найдено маленьких урн (их выносят руками, мусоровоз не нужен)
+    /// </summary>
+    public int UrnCount { get; set; }
+
+    /// <summary>
+    /// Мусоровозу есть что вывозить: на фото контейнер или куча мусора
+    /// </summary>
+    public bool NeedsTruck => BinCount > 0 || HasGarbageNearby;
+
+    /// <summary>
     /// Типы мусора вне бака (крупногабарит, строймусор и т.д.)
     /// </summary>
     public List<WasteType> WasteTypes { get; set; } = [];

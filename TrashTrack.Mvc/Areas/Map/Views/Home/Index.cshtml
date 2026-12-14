@@ -1,5 +1,6 @@
 @{
-    ViewData["Title"] = "TrashTrack — карта";
+    ViewData["Title"] = "TrashTrack — карта мусоровоза";
+    ViewData["Nav"] = "map";
     Layout = null;
 }
 <!DOCTYPE html>
@@ -10,28 +11,45 @@
     <title>@ViewData["Title"]</title>
     <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+    <script>
+        // Карта только для сотрудников: без токена сразу на вход, не дожидаясь загрузки карты
+        if (!localStorage.getItem('tt_jwt')) location.replace('/AuthLogin/Home/Index?return=' + encodeURIComponent(location.pathname));
+    </script>
     <script src="https://mapgl.2gis.com/api/js/v1"></script>
 </head>
 <body class="map-body">
-<header class="topbar">
-    <a class="brand" href="/MainMenu/Home/Index"><img src="~/images/favicon.svg" alt=""> TrashTrack</a>
-    <nav>
-        <a href="/MainMenu/Home/Index">Главная</a>
-        <a href="/Analysis/Home/Index">ИИ-анализ</a>
-        <a href="/Map/Home/Index" class="active">Карта</a>
-        <a href="/swagger">API</a>
-    </nav>
-</header>
+<partial name="~/Areas/_Header.cshtml" />
 
 <main class="map-wrap">
     <div id="map" class="map"></div>
     <div class="map-message" id="map-message" hidden></div>
+
+    <aside class="map-panel" id="panel">
+        <div class="panel-head">
+            <div>
+                <b id="user-name">Сотрудник</b>
+                <small id="user-role"></small>
+            </div>
+            <button class="btn btn-ghost btn-small" id="logout" type="button">Выйти</button>
+        </div>
+
+        <div class="panel-stats" id="stats">Загружаем площадки…</div>
+
+        <div class="row">
+            <button class="btn" id="route-all" type="button">🚛 Маршрут по всем полным</button>
+            <button class="btn btn-ghost" id="route-clear" type="button" hidden>Убрать маршрут</button>
+        </div>
+        <label class="check-line"><input type="checkbox" id="show-all"> Показывать и неполные баки</label>
+
+        <div class="route-info" id="route-info" hidden></div>
+        <div class="bin-card" id="bin-card" hidden></div>
+
+        <h3>Ждут мусоровоз</h3>
+        <ol class="bin-list" id="bin-list"></ol>
+    </aside>
 </main>
 
 <script src="~/js/common.js" asp-append-version="true"></script>
 <script src="~/js/map.js" asp-append-version="true"></script>
-<script>
-    TTMap.create('map', 'map-message');
-</script>
 </body>
 </html>

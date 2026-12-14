@@ -1,0 +1,78 @@
+@{
+    ViewData["Title"] = "TrashTrack — сообщить о полном баке";
+    ViewData["Nav"] = "report";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+</head>
+<body>
+<partial name="~/Areas/_Header.cshtml" />
+
+<main class="page">
+    <section class="hero">
+        <h1>Сообщить о полном баке</h1>
+        <p>Сфотографируйте контейнерную площадку — ИИ оценит заполненность, а мусоровоз Тазалыка увидит её на карте.
+            Урны, которые выносят руками, не нужны: только контейнеры для мусоровоза.</p>
+    </section>
+
+    <div class="tabs" role="tablist">
+        <button class="tab active" type="button" data-tab="camera">📷 Сфотографировать сейчас</button>
+        <button class="tab" type="button" data-tab="upload">🖼 Загрузить фото + 2ГИС</button>
+    </div>
+
+    <div class="analysis-grid">
+        <section class="panel" id="tab-camera">
+            <h2>Камера</h2>
+            <p class="muted">Место бака — ваша геолокация в момент съёмки. Встаньте рядом с площадкой.</p>
+            <div class="camera-box">
+                <video id="video" playsinline muted></video>
+                <img id="shot" alt="" hidden>
+                <div class="camera-placeholder" id="camera-placeholder">Камера выключена</div>
+            </div>
+            <div class="status-line" id="geo-status">Геолокация: ещё не определена</div>
+            <div class="row">
+                <button class="btn" id="camera-start" type="button">Включить камеру</button>
+                <button class="btn" id="camera-shoot" type="button" hidden>Сфотографировать</button>
+                <button class="btn" id="camera-send" type="button" hidden>Отправить</button>
+                <button class="btn btn-ghost" id="camera-retake" type="button" hidden>Переснять</button>
+            </div>
+        </section>
+
+        <section class="panel" id="tab-upload" hidden>
+            <h2>Готовое фото</h2>
+            <p class="muted">Нужен <b>оригинал</b> фото с геометкой (мессенджеры её стирают) не старше 48 часов.
+                Мы сверим геометку с местом из ссылки — фото должно быть сделано рядом.</p>
+            <form class="form" id="upload-form">
+                <label class="dropzone" id="upload-drop">
+                    <input type="file" id="upload-photo" accept="image/*" hidden>
+                    <span id="upload-text">Нажмите, чтобы выбрать фото</span>
+                </label>
+                <label>Ссылка на место в 2ГИС
+                    <input id="upload-link" placeholder="https://2gis.kg/bishkek/geo/74.6036,42.8746" required>
+                    <small>В 2ГИС нажмите на место, где стоят баки → «Поделиться» → «Скопировать ссылку». Подойдут и координаты «42.8746, 74.6036».</small>
+                </label>
+                <button class="btn" id="upload-send" type="submit">Отправить</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Результат</h2>
+            <div id="result-summary" class="summary" hidden></div>
+            <ul class="checks" id="checks"></ul>
+            <p class="muted" id="result-empty">Здесь появятся проверки: место, время съёмки и что увидел ИИ.</p>
+        </section>
+    </div>
+</main>
+
+<script src="~/js/common.js" asp-append-version="true"></script>
+<script src="~/js/camera.js" asp-append-version="true"></script>
+<script src="~/js/report.js" asp-append-version="true"></script>
+</body>
+</html>

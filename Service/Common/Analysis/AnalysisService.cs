@@ -35,6 +35,8 @@ public class AnalysisService : IAnalysisService
         }
 
         var detections = output.Detections
+            // У класса может быть свой порог: например, overfull без бака на фото — частая ложная тревога
+            .Where(d => d.Confidence >= (FindRule(d.Label)?.MinConfidence ?? 0))
             .Select(d => new AnalysisDetection
             {
                 ClassId = d.ClassId,
@@ -82,6 +84,9 @@ public class AnalysisService : IAnalysisService
             .Where(x => x.Rule is { Kind: DetectionKind.Garbage })
             .ToList();
 
+        // Урны выносят руками до ближайшего контейнера: мусоровозу они не интересны, в заполненность не идут
+        var urnCount = detections.Count(d => d.Kind == DetectionKind.Urn);
+
         // Берём самый полный бак: вывозить надо, даже если полон только один из нескольких
         int? fillLevel = bins.Count > 0 ? bins.Max(x => x.Rule!.FillLevel!.Value) : null;
         var hasGarbageNearby = garbage.Count > 0;
@@ -108,16 +113,21 @@ public class AnalysisService : IAnalysisService
             FillLevel = fillLevel,
             Status = status,
             HasGarbageNearby = hasGarbageNearby,
+            BinCount = bins.Count,
+            UrnCount = urnCount,
             WasteTypes = wasteTypes,
-            Summary = BuildSummary(status, fillLevel, wasteTypes, bins.Count, detections.Count),
+            Summary = BuildSummary(status, fillLevel, wasteTypes, bins.Count, urnCount, detections.Count),
             Detections = detections
         };
     }
 
-    private static string BuildSummary(FillStatus status, int? fillLevel, List<WasteType> wasteTypes, int binCount, int detectionCount)
+    private static string BuildSummary(FillStatus status, int? fillLevel, List<WasteType> wasteTypes, int binCount, int urnCount, int detectionCount)
     {
         if (detectionCount == 0)
             return "На фото не найдено ни баков, ни мусора";
+
+        if (status == FillStatus.Unknown && urnCount > 0)
+            return "На фото только урна — её выносят вручную, мусоровоз не нужен";
 
         var text = status switch
         {

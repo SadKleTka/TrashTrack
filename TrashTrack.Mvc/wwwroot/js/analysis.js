@@ -18,7 +18,7 @@
         Full: 'Полный',
         Overflow: 'Переполнен',
     };
-    const KIND_COLOR = { Bin: '#16a34a', Garbage: '#dc2626', Unknown: '#6b7280' };
+    const KIND_COLOR = TT.KIND_COLOR;
 
     let image = null;
 

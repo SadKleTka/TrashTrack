@@ -3,3 +3,36 @@
 ### Настройки карты 2ГИС
 GET {{host}}/api/Map/config
 Accept: application/json
+
+### Состояние нейросети
+GET {{host}}/api/Analysis/status
+
+### Регистрация сотрудника (код — Auth:EmployeeCode из appsettings.Local.json)
+POST {{host}}/api/Auth/register
+Content-Type: application/json
+
+{
+  "username": "driver1",
+  "email": "driver1@example.com",
+  "fullName": "Водитель Первый",
+  "password": "Driver2026",
+  "employeeCode": "<код сотрудника>",
+  "role": "Driver"
+}
+
+### Вход: в message — токен
+POST {{host}}/api/Auth/login
+Content-Type: application/json
+
+{
+  "login": "driver1",
+  "password": "Driver2026"
+}
+
+### Площадки (вставьте токен)
+GET {{host}}/api/Bin
+Authorization: Bearer <токен>
+
+### Объезд всех полных баков от точки водителя до полигона
+GET {{host}}/api/Route/optimal?latitude=42.8746&longitude=74.6036
+Authorization: Bearer <токен>
