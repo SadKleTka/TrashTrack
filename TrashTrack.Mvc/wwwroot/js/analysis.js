@@ -1,148 +1,166 @@
-// Страница ИИ-анализа: выбор фото → POST /api/Analysis → рамки поверх фото и итог
+// Страница ИИ-анализа: выбор фото → POST /api/Analysis → рамки поверх фото, заполненность, проблемы, рекомендация
 (() => {
-    const fileInput = document.getElementById('photo');
-    const dropzoneText = document.getElementById('dropzone-text');
-    const preview = document.getElementById('preview');
-    const canvas = document.getElementById('canvas');
-    const analyzeBtn = document.getElementById('analyze-btn');
-    const statusBtn = document.getElementById('status-btn');
-    const modelStatus = document.getElementById('model-status');
-    const summary = document.getElementById('summary');
-    const detectionsEl = document.getElementById('detections');
-    const output = document.getElementById('output');
+    const $ = id => document.getElementById(id);
+    const canvas = $('canvas');
+    const box = $('photo-box');
 
-    const STATUS_TEXT = {
-        Unknown: 'Бак не найден',
-        Empty: 'Пустой',
-        Half: 'Наполовину',
-        Full: 'Полный',
-        Overflow: 'Переполнен',
+    const WASTE_TEXT = {
+        Bulky: 'Крупногабаритный мусор — нужен самосвал с погрузчиком',
+        Construction: 'Строительный мусор',
+        Green: 'Ветки и листья',
     };
-    const KIND_COLOR = TT.KIND_COLOR;
 
+    let file = null;
     let image = null;
+    let lastResult = null;
 
-    fileInput.addEventListener('change', () => {
-        const file = fileInput.files[0];
-        if (!file) return;
-
-        dropzoneText.textContent = file.name;
-        summary.hidden = true;
-        detectionsEl.innerHTML = '';
-        output.textContent = 'Фото выбрано. Нажмите «POST /api/Analysis».';
-
+    function choose(f) {
+        if (!f) return;
+        if (!f.type.startsWith('image/')) {
+            TT.toast('Это не картинка', 'error');
+            return;
+        }
+        file = f;
+        lastResult = null;
         const img = new Image();
         img.onload = () => {
             image = img;
-            preview.hidden = false;
-            draw([]);
-            analyzeBtn.disabled = false;
+            box.classList.add('filled');
+            box.querySelector('.empty').hidden = true;
+            canvas.hidden = false;
+            $('zoom').hidden = false;
+            $('loaded-chip').hidden = false;
+            $('analyze').disabled = false;
+            draw(canvas, null);
         };
-        // Браузер сам поворачивает фото по EXIF так же, как сервер (AutoOrient)
-        img.src = URL.createObjectURL(file);
+        // Браузер сам поворачивает фото по EXIF так же, как сервер
+        img.src = URL.createObjectURL(f);
+    }
+
+    $('camera-input').addEventListener('change', e => choose(e.target.files[0]));
+    $('gallery-input').addEventListener('change', e => choose(e.target.files[0]));
+    ['dragenter', 'dragover'].forEach(n => box.addEventListener(n, e => { e.preventDefault(); box.style.borderColor = 'var(--green-600)'; }));
+    ['dragleave', 'drop'].forEach(n => box.addEventListener(n, e => { e.preventDefault(); box.style.borderColor = ''; }));
+    box.addEventListener('drop', e => choose(e.dataTransfer.files[0]));
+
+    // Фото и рамки ИИ на canvas нужной ширины
+    function draw(target, result, maxWidth) {
+        if (!image) return;
+        const width = maxWidth || target.parentElement.clientWidth || 600;
+        const scale = Math.min(1, width / image.naturalWidth) * (window.devicePixelRatio > 1 ? 2 : 1);
+        target.width = Math.round(image.naturalWidth * scale);
+        target.height = Math.round(image.naturalHeight * scale);
+        const ctx = target.getContext('2d');
+        ctx.drawImage(image, 0, 0, target.width, target.height);
+        if (result && result.detections.length) {
+            TT.drawDetections(ctx, result.detections,
+                target.width / (result.imageWidth || image.naturalWidth),
+                target.height / (result.imageHeight || image.naturalHeight));
+        }
+    }
+
+    $('zoom').addEventListener('click', () => {
+        const modal = TT.modal('<canvas></canvas>');
+        draw(modal.querySelector('canvas'), lastResult, 1400);
     });
 
-    analyzeBtn.addEventListener('click', async () => {
-        const file = fileInput.files[0];
+    $('analyze').addEventListener('click', async () => {
         if (!file) return;
-
-        analyzeBtn.disabled = true;
-        output.textContent = 'Нейросеть смотрит на фото…';
+        const button = $('analyze');
+        button.disabled = true;
+        button.innerHTML = TT.icon('sparkles') + 'Нейросеть смотрит на фото…';
 
         const form = new FormData();
         form.append('photo', file);
-
         try {
             const data = await TT.api('/api/Analysis', { method: 'POST', body: form });
-            output.textContent = JSON.stringify(data, null, 2);
-            showResult(data.result);
+            $('output').textContent = JSON.stringify(data, null, 2);
+            lastResult = data.result;
+            show(data.result);
         } catch (e) {
-            output.textContent = 'Ошибка: ' + e.message;
+            TT.toast('Ошибка: ' + e.message, 'error');
         } finally {
-            analyzeBtn.disabled = false;
+            button.disabled = false;
+            button.innerHTML = TT.icon('sparkles') + 'Анализировать';
         }
     });
 
-    statusBtn.addEventListener('click', async () => {
-        try {
-            const data = await TT.api('/api/Analysis/status');
-            output.textContent = JSON.stringify(data, null, 2);
-            renderModelStatus(data);
-        } catch (e) {
-            output.textContent = 'Ошибка: ' + e.message;
-        }
-    });
-
-    function showResult(result) {
+    function show(result) {
         if (!result) return;
+        draw(canvas, result);
+        $('result-empty').hidden = true;
+        $('result').hidden = false;
+        $('elapsed').textContent = `ИИ: ${result.elapsedMs} мс`;
+        $('stat-time').textContent = result.elapsedMs < 1000 ? `${result.elapsedMs} мс` : `${(result.elapsedMs / 1000).toFixed(1)} с`;
 
-        summary.hidden = false;
-        summary.className = 'summary summary-' + result.status.toLowerCase();
-        summary.innerHTML =
-            `<strong>${TT.esc(STATUS_TEXT[result.status] || result.status)}` +
-            (result.fillLevel != null ? ` · ~${result.fillLevel}%` : '') + '</strong>' +
-            `<span>${TT.esc(result.summary)}</span>` +
-            `<small>Нейросеть: ${result.elapsedMs} мс</small>`;
+        const status = TT.STATUS[result.status] || TT.STATUS.Unknown;
+        const urgent = result.status === 'Overflow';
+        const full = result.status === 'Full';
+        const nothing = result.status === 'Unknown' && !result.hasGarbageNearby;
 
-        detectionsEl.innerHTML = result.detections.map(d =>
-            `<div class="detection"><i style="background:${KIND_COLOR[d.kind] || KIND_COLOR.Unknown}"></i>` +
-            `${TT.esc(d.label)} <b>${Math.round(d.confidence * 100)}%</b></div>`
-        ).join('');
+        const title = {
+            Overflow: result.fillLevel != null ? 'Контейнер переполнен' : 'Мусор вне контейнера',
+            Full: 'Контейнер полный',
+            Half: 'Заполнен наполовину',
+            Empty: 'Контейнер почти пустой',
+            Unknown: result.urnCount > 0 ? 'Это урна, а не контейнер' : 'Контейнер не найден',
+        }[result.status];
+        const sub = urgent ? 'Заполненность превышает допустимый уровень.'
+            : full ? 'Пора вывозить.'
+            : nothing ? 'На фото не видно контейнера для мусоровоза.'
+            : 'Вывоз пока не нужен.';
 
-        draw(result.detections, result.imageWidth, result.imageHeight);
-    }
+        const banner = $('banner');
+        banner.className = 'result-banner ' + (urgent ? 'bad' : full ? 'warn' : '');
+        banner.innerHTML = `<span class="badge-icon lg ${urgent ? 'red' : full ? 'amber' : ''}">${TT.icon(urgent || full ? 'alert' : nothing ? 'info' : 'check-circle')}</span>` +
+            `<div><h3>${TT.esc(title)}</h3><p>${TT.esc(sub)}</p></div>`;
 
-    function draw(detections, srcWidth, srcHeight) {
-        if (!image) return;
-
-        const maxWidth = preview.clientWidth || 600;
-        const scale = Math.min(1, maxWidth / image.naturalWidth);
-        canvas.width = Math.round(image.naturalWidth * scale);
-        canvas.height = Math.round(image.naturalHeight * scale);
-
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-        if (!detections.length) return;
-
-        // Рамки приходят в пикселях фото на сервере; приводим к размеру canvas
-        const kx = canvas.width / (srcWidth || image.naturalWidth);
-        const ky = canvas.height / (srcHeight || image.naturalHeight);
-
-        ctx.lineWidth = 3;
-        ctx.font = '600 14px system-ui, sans-serif';
-        for (const d of detections) {
-            const color = KIND_COLOR[d.kind] || KIND_COLOR.Unknown;
-            const x = d.x * kx, y = d.y * ky, w = d.width * kx, h = d.height * ky;
-            ctx.strokeStyle = color;
-            ctx.strokeRect(x, y, w, h);
-
-            const label = `${d.label} ${Math.round(d.confidence * 100)}%`;
-            const textWidth = ctx.measureText(label).width + 8;
-            const labelY = y > 20 ? y - 20 : y;
-            ctx.fillStyle = color;
-            ctx.fillRect(x, labelY, textWidth, 20);
-            ctx.fillStyle = '#fff';
-            ctx.fillText(label, x + 4, labelY + 15);
+        $('fill-block').hidden = result.fillLevel == null;
+        if (result.fillLevel != null) {
+            $('fill-value').textContent = result.fillLevel + '%';
+            $('fill-value').style.color = urgent ? 'var(--red)' : full ? 'var(--amber-700)' : 'var(--green-950)';
+            $('fill-bar').className = 'progress ' + status.bar;
+            $('fill-bar').firstElementChild.style.width = Math.min(100, result.fillLevel) + '%';
         }
+
+        const problems = [];
+        if (result.fillLevel != null && result.fillLevel >= 90) problems.push(['trash', 'Критическая заполненность (≥ 90%)', '']);
+        else if (full) problems.push(['trash', `Контейнер заполнен на ~${result.fillLevel}%`, 'warn']);
+        if (result.hasGarbageNearby) problems.push(['box', 'Мусор вне контейнера', '']);
+        for (const type of result.wasteTypes || []) {
+            if (WASTE_TEXT[type]) problems.push(['alert', WASTE_TEXT[type], 'warn']);
+        }
+        if (result.urnCount > 0) problems.push(['info', `Урн на фото: ${result.urnCount} — их выносят вручную`, 'ok']);
+        if (result.binCount > 1) problems.push(['layers', `Контейнеров на фото: ${result.binCount}`, 'ok']);
+        if (!problems.some(p => p[2] !== 'ok')) problems.unshift(['check-circle', nothing ? 'Проблем не найдено: на фото нет контейнера' : 'Проблем не найдено', 'ok']);
+        $('problems').innerHTML = problems.map(([ic, text, kind]) => `<li class="${kind}">${TT.icon(ic)}${TT.esc(text)}</li>`).join('');
+
+        const needsTruck = urgent || full;
+        $('reco').innerHTML = `<span class="badge-icon">${TT.icon('truck')}</span><div><b>Рекомендация</b><span>${
+            urgent ? 'Требуется внеплановый вывоз в ближайшее время.'
+            : full ? 'Добавить площадку в ближайший рейс мусоровоза.'
+            : nothing ? 'Сфотографируйте контейнерную площадку целиком.'
+            : 'Вывоз не требуется — проверьте позже.'}</span></div>`;
+        $('report-link').hidden = !needsTruck;
+
+        $('detections').innerHTML = result.detections.length
+            ? result.detections.map(d => `<span class="det-chip"><i style="background:${TT.KIND_COLOR[d.kind] || TT.KIND_COLOR.Unknown}"></i>` +
+                `${TT.esc(d.label)} <b>${Math.round(d.confidence * 100)}%</b></span>`).join('')
+            : '<span class="muted">Ничего</span>';
     }
 
-    function renderModelStatus(data) {
+    window.addEventListener('resize', () => { if (image) draw(canvas, lastResult); });
+
+    TT.api('/api/Analysis/status').then(data => {
         const status = data.status;
         if (!status || !status.isReady) {
-            modelStatus.className = 'status-line status-error';
-            modelStatus.textContent = 'Модель не готова: ' + (data.message || 'неизвестная ошибка');
+            $('model-error').hidden = false;
+            $('model-error').innerHTML = TT.icon('alert') + `<span>Модель не готова: ${TT.esc(data.message || 'неизвестная ошибка')}</span>`;
             return;
         }
-
-        const notConfigured = status.classes.filter(c => !c.configured).map(c => c.name);
-        modelStatus.className = 'status-line ' + (notConfigured.length ? 'status-warn' : 'status-ok');
-        modelStatus.textContent = `Модель готова, классов: ${status.classes.length}` +
-            (notConfigured.length ? `. Не описаны в Ai:Classes: ${notConfigured.join(', ')}` : '');
-    }
-
-    TT.api('/api/Analysis/status').then(renderModelStatus).catch(e => {
-        modelStatus.className = 'status-line status-error';
-        modelStatus.textContent = 'Не удалось проверить модель: ' + e.message;
+        $('stat-classes').textContent = status.classes.length;
+    }).catch(e => {
+        $('model-error').hidden = false;
+        $('model-error').innerHTML = TT.icon('alert') + `<span>Не удалось проверить модель: ${TT.esc(e.message)}</span>`;
     });
 })();

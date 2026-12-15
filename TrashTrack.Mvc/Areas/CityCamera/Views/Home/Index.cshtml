@@ -6,61 +6,129 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewData["Title"]</title>
-    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+    <partial name="~/Areas/_Head.cshtml" />
 </head>
 <body>
 <partial name="~/Areas/_Header.cshtml" />
 
-<main class="page page-wide">
-    <section class="hero">
-        <h1>Муниципальная камера (демо)</h1>
-        <p>Телефон изображает городскую камеру над контейнерной площадкой. Каждые несколько секунд кадр уходит
-            в ИИ (<code>POST /api/Analysis</code>). Как только бак <b>заполнился</b>, камера сама отправляет кадр
-            в Тазалык (<code>POST /api/Report/camera</code>) и площадка появляется на карте мусоровоза.</p>
-    </section>
-
-    <div class="cctv-grid">
-        <div class="cctv" id="cctv">
-            <video id="video" playsinline muted></video>
-            <canvas id="overlay"></canvas>
-            <div class="cctv-top">
-                <span class="cctv-rec" id="rec">● REC</span>
-                <span id="cam-name">КАМ-01</span>
-                <span id="clock"></span>
+<main class="page" style="max-width:1320px">
+    <div class="page-head">
+        <div class="page-title">
+            <a class="back-link" href="/MainMenu/Home/Index" aria-label="Назад"><svg class="ic"><use href="/images/icons.svg#i-arrow-left"/></svg></a>
+            <span class="badge-icon lg"><svg class="ic"><use href="/images/icons.svg#i-camera"/></svg></span>
+            <div>
+                <h1>Муниципальная камера</h1>
+                <p class="page-sub" style="margin-top:2px">Телефон изображает городскую камеру над контейнерной площадкой: каждые несколько секунд кадр уходит
+                    в ИИ (<code>POST /api/Analysis</code>), а когда бак заполнился — камера сама вызывает мусоровоз (<code>POST /api/Report/camera</code>).</p>
             </div>
-            <div class="cctv-bottom" id="cctv-status">Камера выключена</div>
-            <div class="cctv-alert" id="alert" hidden>БАК ЗАПОЛНИЛСЯ · ВЫЗВАН МУСОРОВОЗ</div>
+        </div>
+    </div>
+
+    <div class="cam-layout">
+        <div>
+            <div class="cctv" id="cctv">
+                <video id="video" playsinline muted></video>
+                <canvas id="overlay"></canvas>
+                <div class="cctv-off" id="cctv-off">
+                    <svg class="ic"><use href="/images/icons.svg#i-camera"/></svg>
+                    <b>Камера выключена</b>
+                    <span style="font-size:14px">Нажмите «Включить камеру» и наведите телефон на контейнер</span>
+                </div>
+                <div class="cctv-top">
+                    <span class="chip chip-dark" id="cam-name">КАМ-01</span>
+                    <span class="chip chip-dark"><span class="live-dot" id="live-dot"></span><span id="live-text">Камера выключена</span></span>
+                </div>
+                <div class="cctv-alert" id="alert" hidden><svg class="ic"><use href="/images/icons.svg#i-truck"/></svg>Бак заполнился · вызван мусоровоз</div>
+                <div class="cctv-bar">
+                    <button type="button" id="pause" aria-label="Пауза анализа" disabled><svg class="ic"><use href="/images/icons.svg#i-pause"/></svg></button>
+                    <span class="live-dot" id="bar-dot"></span><span id="bar-text">Нет сигнала</span>
+                    <span class="spacer"></span>
+                    <time id="clock"></time>
+                    <button type="button" id="fullscreen" aria-label="Во весь экран"><svg class="ic"><use href="/images/icons.svg#i-maximize"/></svg></button>
+                </div>
+            </div>
+
+            <div class="card info-strip">
+                <div class="place">
+                    <span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-trash"/></svg></span>
+                    <div><b>Контейнерная площадка</b><br><small id="place-text">Место камеры ещё не определено</small></div>
+                </div>
+                <div>
+                    <small>Заполненность (ИИ)</small>
+                    <span class="big" id="fill-value">—</span>
+                    <div class="progress" id="fill-bar"><i></i></div>
+                </div>
+                <div>
+                    <small>Статус</small>
+                    <span class="chip chip-gray" id="status-chip">Нет данных</span>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:18px">
+                <div class="card-head"><h2><svg class="ic"><use href="/images/icons.svg#i-image"/></svg>Последние кадры</h2></div>
+                <div class="frames" id="frames"><span class="frames-empty">Кадры, которые посмотрел ИИ, появятся здесь</span></div>
+            </div>
         </div>
 
-        <section class="panel">
-            <h2>Управление</h2>
-            <form class="form" id="settings" onsubmit="return false">
-                <label>Название камеры
-                    <input id="name-input" value="КАМ-01">
-                </label>
-                <label>Кадр в ИИ каждые
-                    <select id="interval">
-                        <option value="2000">2 секунды</option>
-                        <option value="4000" selected>4 секунды</option>
-                        <option value="8000">8 секунд</option>
-                    </select>
-                </label>
-            </form>
-            <div class="status-line" id="geo-status">Место камеры: ещё не определено</div>
-            <div class="row">
-                <button class="btn" id="start" type="button">Включить камеру</button>
-                <button class="btn btn-ghost" id="stop" type="button" hidden>Выключить</button>
-            </div>
-            <h2>Журнал</h2>
-            <ul class="log" id="log"></ul>
-        </section>
+        <aside class="stack">
+            <section class="card watch-card" id="watch">
+                <div class="card-head">
+                    <h2><svg class="ic"><use href="/images/icons.svg#i-sparkles"/></svg>ИИ-наблюдение</h2>
+                    <span class="chip chip-gray" id="watch-time">Нет кадров</span>
+                </div>
+                <div class="watch-body">
+                    <div class="thumb-empty" id="watch-thumb"><svg class="ic"><use href="/images/icons.svg#i-image"/></svg></div>
+                    <div>
+                        <h3 id="watch-title">Ждём первый кадр</h3>
+                        <p id="watch-fill"></p>
+                        <p id="watch-summary">Включите камеру — ИИ начнёт смотреть на площадку.</p>
+                    </div>
+                </div>
+                <button class="btn btn-block btn-dark" type="button" id="open-analysis" disabled>Открыть анализ<svg class="ic"><use href="/images/icons.svg#i-arrow-right"/></svg></button>
+            </section>
+
+            <section class="card">
+                <div class="card-head"><h2><svg class="ic"><use href="/images/icons.svg#i-info"/></svg>Быстрая информация</h2></div>
+                <div class="info-rows">
+                    <div><svg class="ic"><use href="/images/icons.svg#i-pin"/></svg><span>Адрес</span><b id="info-place">—</b></div>
+                    <div><svg class="ic"><use href="/images/icons.svg#i-trash"/></svg><span>Контейнеры</span><b id="info-bins">—</b></div>
+                    <div><svg class="ic"><use href="/images/icons.svg#i-calendar"/></svg><span>Последний анализ</span><b id="info-last">—</b></div>
+                    <div><svg class="ic"><use href="/images/icons.svg#i-refresh"/></svg><span>Частота обновления</span><b id="info-interval">каждые 4 секунды</b></div>
+                    <div><svg class="ic"><use href="/images/icons.svg#i-truck"/></svg><span>Вызов мусоровоза</span><b id="info-report">ещё не было</b></div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head"><h2><svg class="ic"><use href="/images/icons.svg#i-cpu"/></svg>Управление камерой</h2></div>
+                <div class="form">
+                    <label class="field"><span>Название камеры</span>
+                        <span class="input plain"><input id="name-input" value="КАМ-01"></span>
+                    </label>
+                    <label class="field"><span>Интервал кадров для анализа</span>
+                        <span class="input plain">
+                            <select id="interval">
+                                <option value="2000">2 секунды</option>
+                                <option value="4000" selected>4 секунды</option>
+                                <option value="8000">8 секунд</option>
+                            </select>
+                            <svg class="ic chev"><use href="/images/icons.svg#i-chevron-down"/></svg>
+                        </span>
+                    </label>
+                    <button class="btn btn-block" type="button" id="start"><svg class="ic"><use href="/images/icons.svg#i-video"/></svg>Включить камеру</button>
+                    <button class="btn btn-block btn-danger-soft" type="button" id="stop" hidden>Выключить камеру</button>
+                    <button class="btn btn-block btn-soft" type="button" id="refresh" disabled><svg class="ic"><use href="/images/icons.svg#i-camera"/></svg>Обновить кадр</button>
+                </div>
+            </section>
+
+            <details class="card log-card">
+                <summary>Журнал<svg class="ic"><use href="/images/icons.svg#i-chevron-right"/></svg></summary>
+                <ul class="log" id="log"></ul>
+            </details>
+        </aside>
     </div>
 </main>
 
+<partial name="~/Areas/_Footer.cshtml" />
 <script src="~/js/common.js" asp-append-version="true"></script>
 <script src="~/js/camera.js" asp-append-version="true"></script>
 <script src="~/js/citycamera.js" asp-append-version="true"></script>

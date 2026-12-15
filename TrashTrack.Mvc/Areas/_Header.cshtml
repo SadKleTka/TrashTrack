@@ -1,15 +1,50 @@
-@* Шапка всех страниц. Активный пункт — ViewData["Nav"] *@
+@* Шапка всех страниц. Активный пункт — ViewData["Nav"]. Вход/профиль справа дорисовывает TT.initHeader() из common.js *@
 @{
     var active = ViewData["Nav"] as string ?? "";
     string Cls(string name) => name == active ? "active" : "";
 }
-<header class="topbar">
-    <a class="brand" href="/MainMenu/Home/Index"><img src="~/images/favicon.svg" alt=""> TrashTrack</a>
-    <nav>
-        <a href="/MainMenu/Home/Index" class="@Cls("main")">Главная</a>
-        <a href="/Report/Home/Index" class="@Cls("report")">Сообщить о баке</a>
-        <a href="/CityCamera/Home/Index" class="@Cls("camera")">Камера города</a>
-        <a href="/Analysis/Home/Index" class="@Cls("analysis")">ИИ-анализ</a>
-        <a href="/Map/Home/Index" class="@Cls("map")">Карта Тазалыка</a>
-    </nav>
+<header class="site-header">
+    <div class="bar">
+        <a class="logo" href="/MainMenu/Home/Index" aria-label="TrashTrack — на главную">
+            <span class="logo-mark"><svg class="ic"><use href="/images/icons.svg#i-trash"/></svg></span>
+            <span class="logo-name">TrashTrack</span>
+            <span class="logo-tagline">Система умного мониторинга контейнерных площадок</span>
+        </a>
+
+        <nav class="nav">
+            <a href="/MainMenu/Home/Index" class="@Cls("main")"><svg class="ic"><use href="/images/icons.svg#i-home"/></svg>Главная</a>
+            <a href="/Report/Home/Index" class="@Cls("report")"><svg class="ic"><use href="/images/icons.svg#i-camera"/></svg>Сообщить о баке</a>
+            <a href="/CityCamera/Home/Index" class="@Cls("camera")"><svg class="ic"><use href="/images/icons.svg#i-video"/></svg>Камера города</a>
+            <a href="/Analysis/Home/Index" class="@Cls("analysis")"><svg class="ic"><use href="/images/icons.svg#i-sparkles"/></svg>ИИ-анализ</a>
+            <a href="/Map/Home/Index" class="@Cls("map")"><svg class="ic"><use href="/images/icons.svg#i-map"/></svg>Карта Тазалыка</a>
+        </nav>
+
+        <div class="header-actions" id="header-actions"></div>
+
+        <button class="icon-btn burger" id="burger" type="button" aria-label="Меню">
+            <svg class="ic"><use href="/images/icons.svg#i-menu"/></svg>
+        </button>
+    </div>
 </header>
+
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden>
+    <div class="drawer-head">
+        <a class="logo" href="/MainMenu/Home/Index" style="padding:0">
+            <span class="logo-mark"><svg class="ic"><use href="/images/icons.svg#i-trash"/></svg></span>
+            <span class="logo-name">TrashTrack</span>
+        </a>
+        <button class="icon-btn" id="drawer-close" type="button" aria-label="Закрыть меню">
+            <svg class="ic"><use href="/images/icons.svg#i-x"/></svg>
+        </button>
+    </div>
+    <a href="/MainMenu/Home/Index" class="@Cls("main")"><svg class="ic"><use href="/images/icons.svg#i-home"/></svg>Главная</a>
+    <a href="/Report/Home/Index" class="@Cls("report")"><svg class="ic"><use href="/images/icons.svg#i-camera"/></svg>Сообщить о баке</a>
+    <a href="/CityCamera/Home/Index" class="@Cls("camera")"><svg class="ic"><use href="/images/icons.svg#i-video"/></svg>Камера города</a>
+    <a href="/Analysis/Home/Index" class="@Cls("analysis")"><svg class="ic"><use href="/images/icons.svg#i-scan"/></svg>ИИ-анализ</a>
+    <hr>
+    <div class="drawer-label">Для сотрудников</div>
+    <a href="/Map/Home/Index" class="@Cls("map")"><svg class="ic"><use href="/images/icons.svg#i-lock"/></svg>Карта Тазалыка</a>
+    <div id="drawer-auth"></div>
+    <div class="drawer-spacer"></div>
+</aside>

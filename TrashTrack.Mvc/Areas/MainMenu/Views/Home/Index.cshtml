@@ -1,58 +1,84 @@
 @{
-    ViewData["Title"] = "TrashTrack — главная";
+    ViewData["Title"] = "TrashTrack — чистый город начинается с нас";
     ViewData["Nav"] = "main";
     Layout = null;
 }
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewData["Title"]</title>
-    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+    <partial name="~/Areas/_Head.cshtml" />
 </head>
 <body>
 <partial name="~/Areas/_Header.cshtml" />
 
-<main class="page">
-    <section class="hero">
-        <h1>Чистые дворы Бишкека</h1>
-        <p>Жители и городские камеры фотографируют контейнерные площадки, ИИ оценивает заполненность,
-            а мусоровоз Тазалыка едет только туда, где бак действительно полный.</p>
-    </section>
+<section class="home-hero">
+    <div class="inner">
+        <div>
+            <span class="eyebrow"><svg class="ic ic-sm"><use href="/images/icons.svg#i-leaf"/></svg>Контроль чистоты Бишкека</span>
+            <h1>Чистый город начинается <span class="accent">с нас</span></h1>
+            <p class="lead">Следим за контейнерными площадками, анализируем их заполненность с помощью ИИ
+                и помогаем Тазалыку оперативно вывозить мусор.</p>
+            <a class="btn btn-lg btn-dark" href="/Report/Home/Index">
+                <svg class="ic"><use href="/images/icons.svg#i-camera"/></svg>Сообщить о проблеме
+                <svg class="ic"><use href="/images/icons.svg#i-arrow-right"/></svg>
+            </a>
+            <div class="hero-perks">
+                <div><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-zap"/></svg></span>Быстрая<br>обработка</div>
+                <div><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-cpu"/></svg></span>ИИ-анализ<br>фото</div>
+                <div><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-leaf"/></svg></span>Чище и комфортнее<br>город</div>
+            </div>
+        </div>
 
-    <div class="cards">
-        <a class="card" href="/Report/Home/Index">
-            <h2>📷 Сообщить о баке</h2>
-            <p>Сфотографируйте площадку камерой (место — ваша геолокация) или загрузите фото со ссылкой 2ГИС.</p>
+        <div class="hero-art">
+            <div class="blob">
+                <img src="~/images/art/hero.svg" alt="Переполненный контейнер на улице Бишкека">
+                <div class="ai-frame" style="left:20%;top:36%;width:58%;height:50%"><i></i></div>
+            </div>
+            <div class="fill-chip" style="right:14%;top:12%">
+                <svg class="ic"><use href="/images/icons.svg#i-alert"/></svg>Заполненность: <b>95%</b>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="home-features">
+    <h2>Что можно сделать в TrashTrack?</h2>
+    <p>Простые инструменты для жителей и сотрудников Тазалыка</p>
+
+    <div class="feature-grid">
+        <a class="feature" href="/Report/Home/Index">
+            <svg class="ic ghost-ic"><use href="/images/icons.svg#i-image"/></svg>
+            <span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-camera"/></svg></span>
+            <h3>Отправить фото</h3>
+            <p>Сообщите о переполненном контейнере — сфотографируйте его и укажите место.</p>
+            <span class="go"><svg class="ic ic-sm"><use href="/images/icons.svg#i-arrow-right"/></svg></span>
         </a>
-        <a class="card" href="/CityCamera/Home/Index">
-            <h2>🎥 Камера города</h2>
-            <p>Демо муниципальной камеры: бак заполнился — мусоровоз вызван сам.</p>
+        <a class="feature" href="/CityCamera/Home/Index">
+            <svg class="ic ghost-ic"><use href="/images/icons.svg#i-video"/></svg>
+            <span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-video"/></svg></span>
+            <h3>Камера города</h3>
+            <p>Городская камера сама следит за площадкой и вызывает мусоровоз, когда бак заполнился.</p>
+            <span class="go"><svg class="ic ic-sm"><use href="/images/icons.svg#i-arrow-right"/></svg></span>
         </a>
-        <a class="card" href="/Map/Home/Index">
-            <h2>🚛 Карта Тазалыка</h2>
-            <p>Только для сотрудников: полные баки на карте 2ГИС и маршрут объезда до полигона.</p>
+        <a class="feature" href="/Map/Home/Index">
+            <span class="lock" title="Только для сотрудников"><svg class="ic"><use href="/images/icons.svg#i-lock"/></svg></span>
+            <svg class="ic ghost-ic"><use href="/images/icons.svg#i-map"/></svg>
+            <span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-pin"/></svg></span>
+            <h3>Карта Тазалыка</h3>
+            <p>Все площадки города, их заполненность, график вывоза и маршрут мусоровоза.</p>
+            <span class="go"><svg class="ic ic-sm"><use href="/images/icons.svg#i-arrow-right"/></svg></span>
         </a>
-        <a class="card" href="/Analysis/Home/Index">
-            <h2>🧠 ИИ-анализ</h2>
-            <p>YOLO на любом фото: рамки, заполненность, урна или контейнер.</p>
+        <a class="feature" href="/Analysis/Home/Index">
+            <svg class="ic ghost-ic"><use href="/images/icons.svg#i-cpu"/></svg>
+            <span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-sparkles"/></svg></span>
+            <h3>ИИ-анализ</h3>
+            <p>Узнайте заполненность бака по фотографии с помощью нейросети.</p>
+            <span class="go"><svg class="ic ic-sm"><use href="/images/icons.svg#i-arrow-right"/></svg></span>
         </a>
     </div>
+</section>
 
-    <section class="panel">
-        <h2>Как фото попадает на карту</h2>
-        <ol class="steps">
-            <li><b>Проверка повтора</b> — одно и то же фото дважды не принимается.</li>
-            <li><b>Проверка места</b> — камера: геолокация телефона точнее 100 м; загрузка: геометка фото не дальше 150 м от точки из ссылки 2ГИС и снято не раньше 48 часов назад.</li>
-            <li><b>ИИ</b> — на фото должен быть контейнер для мусоровоза или куча мусора; урны отклоняются.</li>
-            <li><b>Карта</b> — фото в радиусе 30 м от известной площадки обновляет её, иначе появляется новая площадка.</li>
-        </ol>
-        <div class="row">
-            <a class="btn btn-ghost" href="/swagger">Swagger: все методы API</a>
-        </div>
-    </section>
-</main>
+<partial name="~/Areas/_Footer.cshtml" />
+<script src="~/js/common.js" asp-append-version="true"></script>
 </body>
 </html>

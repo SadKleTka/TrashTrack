@@ -24,7 +24,7 @@ const TTAuth = (() => {
         form.addEventListener('submit', async e => {
             e.preventDefault();
             showError(error, '');
-            const button = form.querySelector('button');
+            const button = form.querySelector('button[type=submit]');
             button.disabled = true;
             try {
                 await login(form.login.value.trim(), form.password.value);
@@ -42,7 +42,7 @@ const TTAuth = (() => {
         form.addEventListener('submit', async e => {
             e.preventDefault();
             showError(error, '');
-            const button = form.querySelector('button');
+            const button = form.querySelector('button[type=submit]');
             button.disabled = true;
             try {
                 const body = {

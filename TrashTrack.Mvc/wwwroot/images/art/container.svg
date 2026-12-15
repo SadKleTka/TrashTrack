@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <!-- Зелёный контейнер с листьями -->
+  <ellipse cx="160" cy="222" rx="130" ry="10" fill="#dcefe0"/>
+  <g fill="#7dcb8e">
+    <path d="M40 215c-14-40 0-78 26-96-2 34 8 64-6 96Z"/><path d="M58 216c8-36 34-58 62-62-14 26-30 48-44 64Z"/>
+    <path d="M22 214c-10-24-6-48 8-62 4 22 8 42 2 62Z"/>
+    <path d="M282 214c12-34 0-66-22-82 0 30-6 56 8 82Z"/><path d="M266 216c-6-30-28-48-52-52 12 22 26 40 38 54Z"/>
+  </g>
+  <g fill="#4fae64">
+    <path d="M52 215c-4-30 6-56 22-70-2 26 2 48-6 70Z"/><path d="M276 216c4-26-4-50-18-62 2 22-2 42 4 62Z"/>
+  </g>
+  <path d="M78 92h164l-14 116H92Z" fill="#2f9e4f"/>
+  <path d="M78 92h164l-4 30H82Z" fill="#268a43"/>
+  <path d="M70 78h180a6 6 0 0 1 6 6v8a4 4 0 0 1-4 4H68a4 4 0 0 1-4-4v-8a6 6 0 0 1 6-6Z" fill="#3cb15c"/>
+  <path d="M96 78c0-10 128-10 128 0" fill="#34a654"/>
+  <rect x="148" y="70" width="24" height="8" rx="3" fill="#268a43"/>
+  <g fill="none" stroke="#e8f6ec" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M142 168h-12l12-21M178 168h12l-12-21M150 134l10-16 10 16"/>
+    <path d="m138 158 4 10-10 2M182 158l-4 10 10 2M154 124l6-6 2 9"/>
+  </g>
+  <rect x="96" y="204" width="128" height="6" rx="3" fill="#1f6f37"/>
+  <circle cx="108" cy="214" r="9" fill="#1f2a24"/><circle cx="212" cy="214" r="9" fill="#1f2a24"/>
+  <circle cx="108" cy="214" r="3" fill="#9aa59f"/><circle cx="212" cy="214" r="3" fill="#9aa59f"/>
+</svg>
