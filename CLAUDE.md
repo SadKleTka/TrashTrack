@@ -25,7 +25,7 @@
 - API-контроллеры наследуют `TrashTrackController` и отвечают через `JsonContent(...)` (camelCase, enum строками) в форме `{ state, message, ... }`. Присланное фото проверяет `CheckPhoto(...)` оттуда же (до 10 МБ, jpg/png/webp/bmp).
 - Схема БД меняется только миграцией: `dotnet ef migrations add <Имя> --project DataManager/DataContract --startup-project TrashTrack.Mvc` (перед этим остановить запущенный сайт — он держит dll). Применяется сама при старте.
 - Страницы вызывают API кнопками через `TT.api(...)` из `wwwroot/js/common.js` (сам подставляет JWT из localStorage `tt_jwt`). Шапка — общая `Areas/_Header.cshtml`, активный пункт — `ViewData["Nav"]`.
-- Страницы и API только для сотрудников: `[Authorize]` на контроллере + `TT.requireAuth()` на странице. Регистрация — по коду `Auth:EmployeeCode`. Без входа открыты только `Report`, `Analysis`, `Auth` (вход и регистрация) и `Map/config`.
+- Страницы и API только для сотрудников: `[Authorize]` на контроллере + `TT.requireAuth()` на странице. Регистрация — по коду `Auth:EmployeeCode`. Без входа открыты только `Report`, `Analysis`, `Schedule`, `Auth` (вход и регистрация) и `Map/config`.
 - Не называть папку `Bin` (на Windows совпадает с выходной `bin/` и выпадает из сборки и git) — пишем `Bins`. Папку контроллера не называть `Route` (конфликт с `[Route]`) — `Routes`.
 
 ## Секреты

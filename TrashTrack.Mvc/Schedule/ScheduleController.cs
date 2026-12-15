@@ -1,16 +1,14 @@
 using DomainModel.Models.Model.Geo;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Service.Common.Schedule;
 
 namespace TrashTrack.Mvc.Schedule;
 
 /// <summary>
-/// График подворового вывоза Тазалыка (по посту мэрии). Только для сотрудников Тазалыка
+/// График подворового вывоза Тазалыка (по посту мэрии). Открыт для всех: жители видят его на странице «Сообщить о баке»
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
 public class ScheduleController : TrashTrackController
 {
     private readonly IScheduleService _service;

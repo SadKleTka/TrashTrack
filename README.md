@@ -40,7 +40,7 @@ ASP.NET Core MVC (.NET 10), PostgreSQL (Neon) + EF Core, JWT + BCrypt, YOLO11s �
 | `POST /api/Auth/register`, `POST /api/Auth/login`, `GET /api/Auth/me` | все / сотрудник | Регистрация по коду, вход (в `message` — JWT), кто вошёл |
 | `GET /api/Bin`, `POST /api/Bin/{id}/collected` | сотрудник | Площадки с графиком вывоза; отметка «вывезено» |
 | `GET /api/Route/to/{binId}`, `GET /api/Route/optimal` | сотрудник | Маршрут до площадки; объезд всех полных до полигона |
-| `GET /api/Schedule?latitude=&longitude=` | сотрудник | Дни подворового вывоза Тазалыка в этом месте |
+| `GET /api/Schedule?latitude=&longitude=` | все | Дни подворового вывоза Тазалыка в этом месте |
 | `GET /api/Map/config` | все | Ключ MapGL, центр и границы карты |
 
 Swagger со всеми методами: `/swagger`.
