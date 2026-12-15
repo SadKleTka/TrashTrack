@@ -1,3 +1,5 @@
+using Enum.Enums;
+
 namespace DomainModel.Models.Model.Analysis;
 
 /// <summary>
@@ -39,4 +41,9 @@ public class Detection
     /// Высота рамки в пикселях
     /// </summary>
     public float Height { get; set; }
+
+    /// <summary>
+    /// Что это по настройкам Ai:Classes: бак, урна или мусор вне бака. Заполняет AnalysisService
+    /// </summary>
+    public DetectionKind Kind { get; set; }
 }

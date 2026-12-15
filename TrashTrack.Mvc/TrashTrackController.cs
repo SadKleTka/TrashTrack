@@ -11,12 +11,18 @@ namespace TrashTrack.Mvc;
 /// </summary>
 public abstract class TrashTrackController : ControllerBase
 {
-    // camelCase и enum строками: в JS удобнее result.status === "Full", чем 3
     private static readonly JsonSerializerSettings JsonSettings = new()
     {
         ContractResolver = new CamelCasePropertyNamesContractResolver(),
         Converters = { new StringEnumConverter() }
     };
+
+    /// <summary>
+    /// Максимальный размер фото
+    /// </summary>
+    protected const long MaxPhotoSize = 10 * 1024 * 1024;
+
+    private static readonly string[] PhotoExtensions = [".jpg", ".jpeg", ".png", ".webp", ".bmp"];
 
     protected AppLogger _logger { get; }
 
@@ -39,6 +45,24 @@ public abstract class TrashTrackController : ControllerBase
             Content = jsonString,
             ContentType = "application/json"
         };
+    }
+
+    /// <summary>
+    /// Проверка присланного фото: есть, не больше 10 МБ, картинка. Возвращает текст ошибки или null
+    /// </summary>
+    protected static string? CheckPhoto(IFormFile? photo, out string extension)
+    {
+        extension = Path.GetExtension(photo?.FileName ?? "").ToLowerInvariant();
+        if (photo == null || photo.Length == 0)
+            return "Фото не выбрано";
+        if (photo.Length > MaxPhotoSize)
+            return "Фото слишком большое (максимум 10 МБ)";
+
+        if (extension == "" && photo.ContentType == "image/jpeg")
+            extension = ".jpg";
+        if (!PhotoExtensions.Contains(extension) || !photo.ContentType.StartsWith("image/"))
+            return "Допустимые форматы: jpg, png, webp, bmp";
+        return null;
     }
 }
 

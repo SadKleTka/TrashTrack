@@ -13,20 +13,12 @@ public interface IAnalysisService
     /// </summary>
     /// <param name="image">Поток с изображением</param>
     /// <param name="cancellationToken">Токен отмены</param>
-    Task<AnalysisExecuteResult> AnalyzePhoto(Stream image, CancellationToken cancellationToken = default);
+    Task<DataExecuteResult<AnalysisResult>> AnalyzePhoto(Stream image, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Состояние нейросети: загружена ли модель, какие у неё классы и как они настроены
     /// </summary>
     AiStatus GetStatus();
-}
-
-/// <summary>
-/// Результат анализа вместе со статусом выполнения
-/// </summary>
-public class AnalysisExecuteResult : ExecuteResult
-{
-    public AnalysisResult? Result { get; set; }
 }
 
 /// <summary>

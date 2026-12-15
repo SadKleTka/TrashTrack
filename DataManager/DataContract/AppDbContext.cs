@@ -33,7 +33,6 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User>().HasIndex(e => e.Username).IsUnique();
         modelBuilder.Entity<User>().HasIndex(e => e.Email).IsUnique();
 
-        // Поиск соседних площадок идёт по прямоугольнику широта/долгота
         modelBuilder.Entity<Bin>().HasIndex(e => new { e.Latitude, e.Longitude });
 
         modelBuilder.Entity<BinReport>().HasIndex(e => e.PhotoHash);

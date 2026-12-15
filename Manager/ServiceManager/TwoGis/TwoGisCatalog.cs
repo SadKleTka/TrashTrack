@@ -44,6 +44,43 @@ public class TwoGisCatalog : ITwoGisCatalog
             .FirstOrDefault();
     }
 
+    public async Task<PlaceArea> GetAreaAsync(GeoPoint point, CancellationToken cancellationToken = default)
+    {
+        var url = $"{_options.CatalogUrl}/geocode?lat={point.Latitude.ToString(CultureInfo.InvariantCulture)}" +
+                  $"&lon={point.Longitude.ToString(CultureInfo.InvariantCulture)}&fields=items.adm_div&key={_options.ApiKey}";
+        using var json = await GetJson(url, cancellationToken);
+        if (!json.RootElement.TryGetProperty("result", out var result) || !result.TryGetProperty("items", out var items))
+            return new PlaceArea(null, null, null);
+
+        string? district = null, livingArea = null, street = null;
+        foreach (var item in items.EnumerateArray())
+        {
+            var type = Text(item, "type");
+            var name = Text(item, "name");
+
+            // Первый объект — то, что прямо в точке: улица или дом («проспект Чуй, 304»)
+            if (street == null && type is "street" or "building" && name != null)
+                street = type == "street" ? name : name.Split(',')[0];
+
+            if (type == "adm_div" && Text(item, "subtype") == "district")
+                district ??= name;
+            if (type == "adm_div" && Text(item, "subtype") == "living_area")
+                livingArea ??= name;
+
+            // У дома и улицы район и жилмассив лежат внутри: «Свердловский район», «Ак-Орго ж/м»
+            if (item.TryGetProperty("adm_div", out var parents))
+                foreach (var parent in parents.EnumerateArray())
+                {
+                    if (Text(parent, "type") == "district") district ??= Text(parent, "name");
+                    if (Text(parent, "type") == "living_area") livingArea ??= Text(parent, "name");
+                }
+        }
+        return new PlaceArea(district, livingArea, street);
+    }
+
+    private static string? Text(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
     private async Task<JsonDocument> GetJson(string url, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(_options.ApiKey))

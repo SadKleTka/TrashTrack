@@ -1,8 +1,10 @@
 using DataManager.DataContract;
 using DomainModel.Models.Model.Bins;
+using DomainModel.Models.Model.Schedule;
 using Enum.Enums;
 using Microsoft.EntityFrameworkCore;
 using Models.DefaultModels;
+using Service.Common.Schedule;
 using BinEntity = DomainModel.Models.Entity.Bin;
 
 namespace Service.Common.Bins;
@@ -12,21 +14,33 @@ namespace Service.Common.Bins;
 /// </summary>
 public class BinService : IBinService
 {
-    private readonly AppDbContext _context;
+    // Сколько старых площадок без района узнавать у 2ГИС за одно обновление карты
+    private const int AreasPerRefresh = 5;
 
-    public BinService(AppDbContext context)
+    private readonly AppDbContext _context;
+    private readonly IScheduleService _schedule;
+
+    public BinService(AppDbContext context, IScheduleService schedule)
     {
         _context = context;
+        _schedule = schedule;
     }
 
     public async Task<List<BinView>> GetAll(CancellationToken cancellationToken = default)
     {
-        var bins = await _context.Bins.AsNoTracking()
+        var bins = await _context.Bins
             .OrderByDescending(b => b.Status)
             .ThenByDescending(b => b.LastReportAt)
             .ToListAsync(cancellationToken);
 
-        return bins.Select(ToView).ToList();
+        // Площадки, отмеченные до появления графика: узнаём их район понемногу
+        var unknown = bins.Where(b => b.District == null).Take(AreasPerRefresh).ToList();
+        foreach (var bin in unknown)
+            await _schedule.FillArea(bin, cancellationToken);
+        if (unknown.Count > 0)
+            await _context.SaveChangesAsync(cancellationToken);
+
+        return bins.Select(b => ToView(b, _schedule.ForBin(b))).ToList();
     }
 
     public async Task<DataExecuteResult<BinView>> MarkCollected(Guid binId, Guid userId, CancellationToken cancellationToken = default)
@@ -43,10 +57,10 @@ public class BinService : IBinService
         bin.CollectedByUserId = userId;
         await _context.SaveChangesAsync(cancellationToken);
 
-        return new DataExecuteResult<BinView>("Отмечено: мусор вывезен", ExecuteState.OK, "200", ToView(bin));
+        return new DataExecuteResult<BinView>("Отмечено: мусор вывезен", ExecuteState.OK, "200", ToView(bin, _schedule.ForBin(bin)));
     }
 
-    public static BinView ToView(BinEntity bin) => new()
+    public static BinView ToView(BinEntity bin, CollectionSchedule? schedule) => new()
     {
         Id = bin.BinId,
         Latitude = bin.Latitude,
@@ -58,6 +72,7 @@ public class BinService : IBinService
         PhotoUrl = bin.LastPhotoUrl,
         ReportsCount = bin.ReportsCount,
         LastReportAt = DateTime.SpecifyKind(bin.LastReportAt, DateTimeKind.Utc),
-        CollectedAt = bin.CollectedAt.HasValue ? DateTime.SpecifyKind(bin.CollectedAt.Value, DateTimeKind.Utc) : null
+        CollectedAt = bin.CollectedAt.HasValue ? DateTime.SpecifyKind(bin.CollectedAt.Value, DateTimeKind.Utc) : null,
+        Schedule = schedule
     };
 }

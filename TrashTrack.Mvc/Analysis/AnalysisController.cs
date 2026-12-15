@@ -4,15 +4,12 @@ using Service.Common.Analysis;
 namespace TrashTrack.Mvc.Analysis;
 
 /// <summary>
-/// ИИ-анализ фото мусорных баков (YOLO)
+/// ИИ-анализ фото мусорных баков
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class AnalysisController : TrashTrackController
 {
-    private const long MaxPhotoSize = 10 * 1024 * 1024;
-    private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp", ".bmp"];
-
     private readonly IAnalysisService _analysisService;
 
     public AnalysisController(ILoggerFactory loggerFactory, IAnalysisService analysisService) : base(loggerFactory)
@@ -29,17 +26,10 @@ public class AnalysisController : TrashTrackController
     [RequestSizeLimit(MaxPhotoSize + 64 * 1024)]
     public async Task<ActionResult> Analyze(IFormFile? photo, CancellationToken cancellationToken)
     {
-        if (photo == null || photo.Length == 0)
-            return BadRequest(new { state = false, message = "Файл не выбран" });
+        if (CheckPhoto(photo, out _) is { } error)
+            return BadRequest(new { state = false, message = error });
 
-        if (photo.Length > MaxPhotoSize)
-            return BadRequest(new { state = false, message = "Файл слишком большой (максимум 10 МБ)" });
-
-        var extension = Path.GetExtension(photo.FileName).ToLowerInvariant();
-        if (!AllowedExtensions.Contains(extension) || !photo.ContentType.StartsWith("image/"))
-            return BadRequest(new { state = false, message = "Допустимые форматы: jpg, png, webp, bmp" });
-
-        await using var stream = photo.OpenReadStream();
+        await using var stream = photo!.OpenReadStream();
         var result = await _analysisService.AnalyzePhoto(stream, cancellationToken);
         _logger.Log(result.Message, result.State);
 
@@ -56,7 +46,7 @@ public class AnalysisController : TrashTrackController
         {
             state = result.IsOK,
             message = result.Message,
-            result = result.Result
+            result = result.Data
         });
     }
 

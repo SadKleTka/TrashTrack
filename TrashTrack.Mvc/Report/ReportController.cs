@@ -12,9 +12,6 @@ namespace TrashTrack.Mvc.Report;
 [Route("api/[controller]")]
 public class ReportController : TrashTrackController
 {
-    private const long MaxPhotoSize = 10 * 1024 * 1024;
-    private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp", ".bmp"];
-
     private readonly IReportService _service;
 
     public ReportController(ILoggerFactory loggerFactory, IReportService service) : base(loggerFactory)
@@ -66,21 +63,12 @@ public class ReportController : TrashTrackController
 
     private async Task<ActionResult> Submit(IFormFile? photo, ReportSubmission submission, CancellationToken cancellationToken)
     {
-        if (photo == null || photo.Length == 0)
-            return BadRequest(new { state = false, message = "Фото не выбрано" });
-
-        if (photo.Length > MaxPhotoSize)
-            return BadRequest(new { state = false, message = "Фото слишком большое (максимум 10 МБ)" });
-
-        var extension = Path.GetExtension(photo.FileName).ToLowerInvariant();
-        if (string.IsNullOrEmpty(extension) && photo.ContentType == "image/jpeg")
-            extension = ".jpg";
-        if (!AllowedExtensions.Contains(extension) || !photo.ContentType.StartsWith("image/"))
-            return BadRequest(new { state = false, message = "Допустимые форматы: jpg, png, webp, bmp" });
+        if (CheckPhoto(photo, out var extension) is { } error)
+            return BadRequest(new { state = false, message = error });
 
         using (var memory = new MemoryStream())
         {
-            await photo.CopyToAsync(memory, cancellationToken);
+            await photo!.CopyToAsync(memory, cancellationToken);
             submission.Photo = memory.ToArray();
         }
         submission.Extension = extension;
@@ -88,8 +76,6 @@ public class ReportController : TrashTrackController
         var result = await _service.Submit(submission, cancellationToken);
         _logger.Log($"Фото площадки ({submission.Source}): {result.Message}", result.State);
 
-        // Отказ по проверкам — не ошибка сервера: отвечаем 200, а причину кладём в state/message/checks.
-        // Так страница покажет все проверки, а не только текст ошибки
         if (result.IsError && result.MessageCode is "503")
             Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
 

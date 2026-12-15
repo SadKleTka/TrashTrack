@@ -1,3 +1,4 @@
+using DomainModel.Models.Model.Schedule;
 using Enum.Enums;
 
 namespace DomainModel.Models.Model.Bins;
@@ -18,6 +19,16 @@ public class BinView
     public int ReportsCount { get; set; }
     public DateTime LastReportAt { get; set; }
     public DateTime? CollectedAt { get; set; }
+
+    /// <summary>
+    /// График подворового вывоза Тазалыка в этом месте
+    /// </summary>
+    public CollectionSchedule? Schedule { get; set; }
+
+    /// <summary>
+    /// Бак полный, а по графику сегодня машина сюда не едет — нужен внеплановый выезд
+    /// </summary>
+    public bool OffSchedule => NeedsPickup && Schedule?.Today == false;
 
     /// <summary>
     /// Мусоровоз нужен: бак полный или переполнен

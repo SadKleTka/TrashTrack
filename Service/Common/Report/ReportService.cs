@@ -14,16 +14,16 @@ using Microsoft.Extensions.Options;
 using Models.DefaultModels;
 using Service.Common.Analysis;
 using Service.Common.Bins;
+using Service.Common.Schedule;
 using BinEntity = DomainModel.Models.Entity.Bin;
 using BinReportEntity = DomainModel.Models.Entity.BinReport;
 
 namespace Service.Common.Report;
 
 /// <summary>
-/// Приём фото площадок. Проверки по порядку, на первой проваленной фото отклоняется:
-/// 1) это фото ещё не присылали; 2) место: геолокация телефона или ссылка 2ГИС + геометка фото рядом с ней;
-/// 3) фото свежее; 4) точка в черте города; 5) ИИ видит контейнер для мусоровоза (не урну).
-/// Справочно: отмечены ли в 2ГИС мусорные контейнеры рядом.
+/// Приём фото площадок. Проверки идут по порядку; первая проваленная отклоняет фото:
+/// 1) фото ещё не присылали; 2) место и время съёмки; 3) точка в Бишкеке; 4) ИИ видит контейнер или кучу мусора.
+/// Прошло всё — фото сохраняется, площадка появляется (или обновляется) на карте мусоровоза.
 /// </summary>
 public class ReportService : IReportService
 {
@@ -33,11 +33,14 @@ public class ReportService : IReportService
     private readonly IPhotoStorage _photoStorage;
     private readonly ITwoGisLinkResolver _linkResolver;
     private readonly ITwoGisCatalog _catalog;
+    private readonly IScheduleService _schedule;
     private readonly ReportOptions _options;
 
     public ReportService(AppDbContext context, IAnalysisService analysisService, IPhotoInspector photoInspector,
-        IPhotoStorage photoStorage, ITwoGisLinkResolver linkResolver, ITwoGisCatalog catalog, IOptions<ReportOptions> options)
+        IPhotoStorage photoStorage, ITwoGisLinkResolver linkResolver, ITwoGisCatalog catalog, IScheduleService schedule,
+        IOptions<ReportOptions> options)
     {
+        _schedule = schedule;
         _context = context;
         _analysisService = analysisService;
         _photoInspector = photoInspector;
@@ -52,182 +55,217 @@ public class ReportService : IReportService
         var result = new ReportResult();
         var checks = result.Checks;
 
-        DataExecuteResult<ReportResult> Reject(string name, string detail, string code = "422")
-        {
-            checks.Add(new ReportCheck(name, CheckState.Failed, detail));
-            return new DataExecuteResult<ReportResult>(detail, ExecuteState.Error, code, result);
-        }
-
-        // 1. Одно и то же фото дважды не принимаем
-        var hash = Convert.ToHexString(SHA256.HashData(submission.Photo)).ToLowerInvariant();
-        if (await _context.BinReports.AnyAsync(r => r.PhotoHash == hash, cancellationToken))
-            return Reject("Повтор", "Это фото уже присылали", "409");
-        checks.Add(new ReportCheck("Повтор", CheckState.Passed, "Фото прислали впервые"));
-
-        PhotoMetadata metadata;
         try
         {
-            metadata = _photoInspector.Read(submission.Photo);
-        }
-        catch (InvalidImageException ex)
-        {
-            return Reject("Фото", ex.Message, "415");
-        }
+            var hash = Convert.ToHexString(SHA256.HashData(submission.Photo)).ToLowerInvariant();
+            if (await _context.BinReports.AnyAsync(r => r.PhotoHash == hash, cancellationToken))
+                throw new Rejected("Повтор", "Это фото уже присылали", "409");
+            checks.Add(Passed("Повтор", "Фото прислали впервые"));
 
-        // 2–3. Место и время съёмки
+            var metadata = ReadMetadata(submission.Photo);
+            var (place, distance) = submission.Source == ReportSource.Upload
+                ? await CheckUploadPlace(submission, metadata, checks, cancellationToken)
+                : CheckCameraPlace(submission, checks);
+
+            if (!InsideCity(place))
+                throw new Rejected("Город", "Точка за пределами Бишкека");
+
+            checks.Add(await TwoGisContainersNearby(place, cancellationToken));
+
+            // 4. ИИ: на фото должен быть контейнер, который вывозит мусоровоз, или куча мусора
+            var ai = await CheckAi(submission.Photo, cancellationToken);
+            result.Analysis = ai;
+            if (!ai.NeedsTruck)
+                throw new Rejected("ИИ", ai.UrnCount > 0
+                    ? "На фото урна — её выносят вручную до ближайшего контейнера, мусоровоз к ней не едет"
+                    : "ИИ не нашёл на фото мусорный контейнер или кучу мусора. Сфотографируйте контейнерную площадку целиком");
+            checks.Add(Passed("ИИ", ai.Summary));
+
+            // Всё проверено: сохраняем фото и отмечаем площадку на карте
+            var photoUrl = await _photoStorage.SaveAsync(submission.Photo, submission.Extension, cancellationToken);
+            var now = DateTime.UtcNow;
+
+            var (bin, binDistance) = await FindNearestBin(place, cancellationToken);
+            if (bin == null)
+            {
+                bin = new BinEntity { Latitude = place.Latitude, Longitude = place.Longitude, CreatedAt = now };
+                _context.Bins.Add(bin);
+                result.IsNewBin = true;
+                checks.Add(Info("Площадка", "Новая площадка — появилась на карте мусоровоза"));
+            }
+            else
+            {
+                checks.Add(Info("Площадка", $"Площадка уже на карте ({FormatDistance(binDistance)} отсюда), фото добавлено к ней"));
+            }
+
+            // Район и жилмассив по 2ГИС → график подворового вывоза и когда здесь вывозили
+            await _schedule.FillArea(bin, cancellationToken);
+            var schedule = _schedule.ForBin(bin);
+            if (schedule != null)
+                checks.Add(Info("График Тазалыка", schedule.Text));
+            if (!result.IsNewBin)
+                checks.Add(Info("Последний вывоз", bin.CollectedAt is { } collectedAt
+                    ? $"Водитель отметил вывоз {FormatAge(now - collectedAt)} назад"
+                    : "Отметок о вывозе этой площадки ещё нет"));
+
+            bin.Status = ai.Status;
+            bin.FillLevel = ai.FillLevel;
+            bin.HasGarbageNearby = ai.HasGarbageNearby;
+            bin.Summary = Truncate(ai.Summary);
+            bin.LastPhotoUrl = photoUrl;
+            bin.LastReportAt = now;
+            bin.ReportsCount++;
+
+            _context.BinReports.Add(new BinReportEntity
+            {
+                Bin = bin,
+                Source = submission.Source,
+                PhotoUrl = photoUrl,
+                PhotoHash = hash,
+                Latitude = place.Latitude,
+                Longitude = place.Longitude,
+                GpsAccuracy = submission.Accuracy,
+                PhotoLatitude = metadata.Location?.Latitude,
+                PhotoLongitude = metadata.Location?.Longitude,
+                DistanceMeters = distance,
+                TakenAt = metadata.TakenAt,
+                FillLevel = ai.FillLevel,
+                Status = ai.Status,
+                HasGarbageNearby = ai.HasGarbageNearby,
+                Summary = Truncate(ai.Summary),
+                CreatedAt = now
+            });
+            await _context.SaveChangesAsync(cancellationToken);
+
+            result.Accepted = true;
+            result.Bin = BinService.ToView(bin, schedule);
+            var message = !result.Bin.NeedsPickup
+                ? "Спасибо! Бак пока не полный — мусоровоз не нужен, но площадка обновлена на карте"
+                : schedule?.Today switch
+                {
+                    true => "Спасибо! Сегодня день вывоза по графику — площадка добавлена в маршрут мусоровоза",
+                    false => "Спасибо! По графику машина здесь не сегодня — заявка на внеплановый вывоз передана водителю",
+                    null => "Спасибо! Площадка отмечена на карте мусоровоза"
+                };
+            return new(message, ExecuteState.OK, "200", result);
+        }
+        catch (Rejected rejected)
+        {
+            checks.Add(new ReportCheck(rejected.Check, CheckState.Failed, rejected.Message));
+            return new(rejected.Message, ExecuteState.Error, rejected.Code, result);
+        }
+    }
+
+    /// <summary>
+    /// Готовое фото: место — точка из ссылки 2ГИС, геометка фото должна быть рядом с ней, фото — свежим
+    /// </summary>
+    private async Task<(GeoPoint Place, double? Distance)> CheckUploadPlace(ReportSubmission submission, PhotoMetadata metadata,
+        List<ReportCheck> checks, CancellationToken cancellationToken)
+    {
         GeoPoint place;
-        double? distance = null;
-        if (submission.Source == ReportSource.Upload)
-        {
-            try
-            {
-                place = await _linkResolver.ResolveAsync(submission.TwoGisLink ?? string.Empty, cancellationToken);
-            }
-            catch (TwoGisException ex)
-            {
-                return Reject("Ссылка 2ГИС", ex.Message, "400");
-            }
-            checks.Add(new ReportCheck("Ссылка 2ГИС", CheckState.Passed, $"Точка {place}"));
-
-            if (metadata.Location == null)
-            {
-                if (_options.RequirePhotoLocation)
-                    return Reject("Геометка фото",
-                        "В фото нет геометки, поэтому нельзя проверить, что оно сделано в этом месте. " +
-                        "Включите геолокацию в настройках камеры телефона и отправьте оригинал фото (мессенджеры стирают геометку) " +
-                        "или сфотографируйте бак через вкладку «Камера».");
-                checks.Add(new ReportCheck("Геометка фото", CheckState.Info, "Геометки нет, место не проверено"));
-            }
-            else
-            {
-                distance = GeoMath.DistanceMeters(metadata.Location, place);
-                if (distance > _options.MaxPhotoDistanceMeters)
-                    return Reject("Геометка фото",
-                        $"Фото сделано в {FormatDistance(distance.Value)} от точки из ссылки (можно не дальше {_options.MaxPhotoDistanceMeters:0} м). " +
-                        "Укажите в 2ГИС то место, где стоят баки на фото.");
-                checks.Add(new ReportCheck("Геометка фото", CheckState.Passed, $"Фото сделано в {FormatDistance(distance.Value)} от точки из ссылки"));
-            }
-
-            if (metadata.TakenAt is { } takenAt)
-            {
-                var age = DateTime.UtcNow - takenAt;
-                if (age.TotalHours > _options.MaxPhotoAgeHours)
-                    return Reject("Время съёмки",
-                        $"Фото сделано {FormatAge(age)} назад, а нужно не старше {_options.MaxPhotoAgeHours:0} ч: заполненность бака меняется каждый день");
-                checks.Add(new ReportCheck("Время съёмки", CheckState.Passed, age.TotalMinutes < 0 ? "Только что" : $"{FormatAge(age)} назад"));
-            }
-            else
-            {
-                checks.Add(new ReportCheck("Время съёмки", CheckState.Info, "В фото нет даты съёмки"));
-            }
-        }
-        else
-        {
-            if (submission.Latitude is not { } latitude || submission.Longitude is not { } longitude)
-                return Reject("Геолокация", "Нет геолокации: разрешите сайту доступ к местоположению", "400");
-
-            place = new GeoPoint(latitude, longitude);
-            if (submission.Source == ReportSource.Camera && submission.Accuracy > _options.MaxGpsAccuracyMeters)
-                return Reject("Геолокация",
-                    $"Геолокация неточная (±{submission.Accuracy:0} м, нужно не хуже ±{_options.MaxGpsAccuracyMeters:0} м). Выйдите на открытое место и попробуйте ещё раз");
-
-            var detail = submission.Source == ReportSource.CityCamera
-                ? $"Камера стоит в точке {place}"
-                : $"Телефон в точке {place}" + (submission.Accuracy is { } accuracy ? $", точность ±{accuracy:0} м" : "");
-            checks.Add(new ReportCheck("Геолокация", CheckState.Passed, detail));
-            checks.Add(new ReportCheck("Время съёмки", CheckState.Passed, "Снято камерой прямо сейчас"));
-        }
-
-        // 4. Тазалык работает только в Бишкеке
-        if (!InsideCity(place))
-            return Reject("Город", "Точка за пределами Бишкека");
-
-        // Справочно: знает ли 2ГИС о контейнерах в этом месте (на решение не влияет — в 2ГИС отмечены не все)
         try
         {
-            var container = await _catalog.FindNearestContainerAsync(place, _options.TwoGisContainerRadiusMeters, cancellationToken);
-            checks.Add(new ReportCheck("Контейнеры в 2ГИС", CheckState.Info, container is { } c
-                ? $"Рядом отмечено «{c.Name}», {FormatDistance(c.DistanceMeters)}"
-                : $"В радиусе {_options.TwoGisContainerRadiusMeters:0} м контейнеры в 2ГИС не отмечены"));
+            place = await _linkResolver.ResolveAsync(submission.TwoGisLink ?? string.Empty, cancellationToken);
         }
         catch (TwoGisException ex)
         {
-            checks.Add(new ReportCheck("Контейнеры в 2ГИС", CheckState.Info, ex.Message));
+            throw new Rejected("Ссылка 2ГИС", ex.Message, "400");
         }
+        checks.Add(Passed("Ссылка 2ГИС", $"Точка {place}"));
 
-        // 5. ИИ: на фото должен быть контейнер, который вывозит мусоровоз, или куча мусора
-        AnalysisExecuteResult analysis;
-        using (var stream = new MemoryStream(submission.Photo, writable: false))
-            analysis = await _analysisService.AnalyzePhoto(stream, cancellationToken);
-
-        if (!analysis.IsOK || analysis.Result == null)
-            return Reject("ИИ", analysis.Message, analysis.MessageCode == "415" ? "415" : "503");
-
-        var ai = analysis.Result;
-        result.Analysis = ai;
-        if (!ai.NeedsTruck)
-            return Reject("ИИ", ai.UrnCount > 0
-                ? "На фото урна — её выносят вручную до ближайшего контейнера, мусоровоз к ней не едет"
-                : "ИИ не нашёл на фото мусорный контейнер или кучу мусора. Сфотографируйте контейнерную площадку целиком");
-        checks.Add(new ReportCheck("ИИ", CheckState.Passed, ai.Summary));
-
-        // Всё проверено: сохраняем фото и отмечаем площадку
-        var photoUrl = await _photoStorage.SaveAsync(submission.Photo, submission.Extension, cancellationToken);
-        var now = DateTime.UtcNow;
-
-        var (bin, binDistance) = await FindNearestBin(place, cancellationToken);
-        if (bin == null)
+        double? distance = null;
+        if (metadata.Location == null)
         {
-            bin = new BinEntity { Latitude = place.Latitude, Longitude = place.Longitude, CreatedAt = now };
-            _context.Bins.Add(bin);
-            result.IsNewBin = true;
-            checks.Add(new ReportCheck("Площадка", CheckState.Info, "Новая площадка — появилась на карте мусоровоза"));
+            if (_options.RequirePhotoLocation)
+                throw new Rejected("Геометка фото",
+                    "В фото нет геометки, поэтому нельзя проверить, что оно сделано в этом месте. " +
+                    "Включите геолокацию в настройках камеры телефона и отправьте оригинал фото (мессенджеры стирают геометку) " +
+                    "или сфотографируйте бак через вкладку «Камера».");
+            checks.Add(Info("Геометка фото", "Геометки нет, место не проверено"));
         }
         else
         {
-            checks.Add(new ReportCheck("Площадка", CheckState.Info, $"Площадка уже на карте ({FormatDistance(binDistance)} отсюда), фото добавлено к ней"));
+            distance = GeoMath.DistanceMeters(metadata.Location, place);
+            if (distance > _options.MaxPhotoDistanceMeters)
+                throw new Rejected("Геометка фото",
+                    $"Фото сделано в {FormatDistance(distance.Value)} от точки из ссылки (можно не дальше {_options.MaxPhotoDistanceMeters:0} м). " +
+                    "Укажите в 2ГИС то место, где стоят баки на фото.");
+            checks.Add(Passed("Геометка фото", $"Фото сделано в {FormatDistance(distance.Value)} от точки из ссылки"));
         }
 
-        Apply(bin, ai, photoUrl, now);
-        _context.BinReports.Add(new BinReportEntity
+        if (metadata.TakenAt == null)
         {
-            Bin = bin,
-            Source = submission.Source,
-            PhotoUrl = photoUrl,
-            PhotoHash = hash,
-            Latitude = place.Latitude,
-            Longitude = place.Longitude,
-            GpsAccuracy = submission.Accuracy,
-            PhotoLatitude = metadata.Location?.Latitude,
-            PhotoLongitude = metadata.Location?.Longitude,
-            DistanceMeters = distance,
-            TakenAt = metadata.TakenAt,
-            FillLevel = ai.FillLevel,
-            Status = ai.Status,
-            HasGarbageNearby = ai.HasGarbageNearby,
-            Summary = Truncate(ai.Summary),
-            CreatedAt = now
-        });
-        await _context.SaveChangesAsync(cancellationToken);
+            checks.Add(Info("Время съёмки", "В фото нет даты съёмки"));
+        }
+        else
+        {
+            var age = DateTime.UtcNow - metadata.TakenAt.Value;
+            if (age.TotalHours > _options.MaxPhotoAgeHours)
+                throw new Rejected("Время съёмки",
+                    $"Фото сделано {FormatAge(age)} назад, а нужно не старше {_options.MaxPhotoAgeHours:0} ч: заполненность бака меняется каждый день");
+            checks.Add(Passed("Время съёмки", age.TotalMinutes < 0 ? "Только что" : $"{FormatAge(age)} назад"));
+        }
 
-        result.Accepted = true;
-        result.Bin = BinService.ToView(bin);
-
-        var message = result.Bin.NeedsPickup
-            ? "Спасибо! Площадка отмечена на карте мусоровоза"
-            : "Спасибо! Бак пока не полный — мусоровоз не нужен, но площадка обновлена на карте";
-        return new DataExecuteResult<ReportResult>(message, ExecuteState.OK, "200", result);
+        return (place, distance);
     }
 
-    private static void Apply(BinEntity bin, AnalysisResult ai, string photoUrl, DateTime now)
+    /// <summary>
+    /// Снято камерой прямо сейчас: место — геолокация телефона (или место городской камеры)
+    /// </summary>
+    private (GeoPoint Place, double? Distance) CheckCameraPlace(ReportSubmission submission, List<ReportCheck> checks)
     {
-        bin.Status = ai.Status;
-        bin.FillLevel = ai.FillLevel;
-        bin.HasGarbageNearby = ai.HasGarbageNearby;
-        bin.Summary = Truncate(ai.Summary);
-        bin.LastPhotoUrl = photoUrl;
-        bin.LastReportAt = now;
-        bin.ReportsCount++;
+        if (submission.Latitude == null || submission.Longitude == null)
+            throw new Rejected("Геолокация", "Нет геолокации: разрешите сайту доступ к местоположению", "400");
+
+        var place = new GeoPoint(submission.Latitude.Value, submission.Longitude.Value);
+        if (submission.Source == ReportSource.Camera && submission.Accuracy > _options.MaxGpsAccuracyMeters)
+            throw new Rejected("Геолокация",
+                $"Геолокация неточная (±{submission.Accuracy:0} м, нужно не хуже ±{_options.MaxGpsAccuracyMeters:0} м). Выйдите на открытое место и попробуйте ещё раз");
+
+        checks.Add(Passed("Геолокация", submission.Source == ReportSource.CityCamera
+            ? $"Камера стоит в точке {place}"
+            : $"Телефон в точке {place}" + (submission.Accuracy != null ? $", точность ±{submission.Accuracy:0} м" : "")));
+        checks.Add(Passed("Время съёмки", "Снято камерой прямо сейчас"));
+        return (place, null);
+    }
+
+    private PhotoMetadata ReadMetadata(byte[] photo)
+    {
+        try
+        {
+            return _photoInspector.Read(photo);
+        }
+        catch (InvalidImageException ex)
+        {
+            throw new Rejected("Фото", ex.Message, "415");
+        }
+    }
+
+    private async Task<AnalysisResult> CheckAi(byte[] photo, CancellationToken cancellationToken)
+    {
+        using var stream = new MemoryStream(photo, writable: false);
+        var analysis = await _analysisService.AnalyzePhoto(stream, cancellationToken);
+        if (!analysis.IsOK || analysis.Data == null)
+            throw new Rejected("ИИ", analysis.Message, analysis.MessageCode == "415" ? "415" : "503");
+        return analysis.Data;
+    }
+
+    /// <summary>
+    /// Справочно: знает ли 2ГИС о контейнерах в этом месте. На решение не влияет — в 2ГИС отмечены не все
+    /// </summary>
+    private async Task<ReportCheck> TwoGisContainersNearby(GeoPoint place, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var container = await _catalog.FindNearestContainerAsync(place, _options.TwoGisContainerRadiusMeters, cancellationToken);
+            return Info("Контейнеры в 2ГИС", container is { } c
+                ? $"Рядом отмечено «{c.Name}», {FormatDistance(c.DistanceMeters)}"
+                : $"В радиусе {_options.TwoGisContainerRadiusMeters:0} м контейнеры в 2ГИС не отмечены");
+        }
+        catch (TwoGisException ex)
+        {
+            return Info("Контейнеры в 2ГИС", ex.Message);
+        }
     }
 
     /// <summary>
@@ -256,6 +294,9 @@ public class ReportService : IReportService
                point.Latitude >= _options.CitySouthWest[1] && point.Latitude <= _options.CityNorthEast[1];
     }
 
+    private static ReportCheck Passed(string name, string detail) => new(name, CheckState.Passed, detail);
+    private static ReportCheck Info(string name, string detail) => new(name, CheckState.Info, detail);
+
     private static string FormatDistance(double meters) =>
         meters >= 1000 ? $"{meters / 1000:0.#} км" : $"{meters:0} м";
 
@@ -263,4 +304,13 @@ public class ReportService : IReportService
         age.TotalDays >= 1 ? $"{age.TotalDays:0} дн." : age.TotalHours >= 1 ? $"{age.TotalHours:0} ч" : $"{Math.Max(1, age.TotalMinutes):0} мин";
 
     private static string Truncate(string text) => text.Length > 500 ? text[..500] : text;
+
+    /// <summary>
+    /// Фото не прошло проверку: что проверяли, почему отказ (Message) и код ответа
+    /// </summary>
+    private sealed class Rejected(string check, string reason, string code = "422") : Exception(reason)
+    {
+        public string Check { get; } = check;
+        public string Code { get; } = code;
+    }
 }

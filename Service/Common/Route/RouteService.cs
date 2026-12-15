@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Models.DefaultModels;
 using Service.Common.Bins;
+using Service.Common.Schedule;
 
 namespace Service.Common.Route;
 
@@ -27,15 +28,17 @@ public class RouteService : IRouteService
     private readonly ITwoGisRouting _routing;
     private readonly RouteOptions _options;
     private readonly ILogger<RouteService> _logger;
+    private readonly IScheduleService _schedule;
 
     public RouteService(AppDbContext context, IRouteOptimizer optimizer, ITwoGisRouting routing,
-        IOptions<RouteOptions> options, ILogger<RouteService> logger)
+        IOptions<RouteOptions> options, ILogger<RouteService> logger, IScheduleService schedule)
     {
         _context = context;
         _optimizer = optimizer;
         _routing = routing;
         _options = options.Value;
         _logger = logger;
+        _schedule = schedule;
     }
 
     public async Task<DataExecuteResult<RouteResult>> ToBin(Guid binId, GeoPoint? from, CancellationToken cancellationToken = default)
@@ -48,7 +51,7 @@ public class RouteService : IRouteService
         if (start == null)
             return new DataExecuteResult<RouteResult>("Нет геолокации водителя и не задана автобаза Routing:Depot", ExecuteState.Error, "400");
 
-        var route = new RouteResult { Start = start, Stops = [BinService.ToView(bin)] };
+        var route = new RouteResult { Start = start, Stops = [BinService.ToView(bin, _schedule.ForBin(bin))] };
         var message = await Draw(route);
         return new DataExecuteResult<RouteResult>(message, ExecuteState.OK, "200", route);
     }
@@ -62,7 +65,7 @@ public class RouteService : IRouteService
         var bins = (await _context.Bins.AsNoTracking()
                 .Where(b => b.Status == FillStatus.Full || b.Status == FillStatus.Overflow)
                 .ToListAsync(cancellationToken))
-            .Select(BinService.ToView)
+            .Select(b => BinService.ToView(b, _schedule.ForBin(b)))
             .ToDictionary(b => b.Id);
 
         if (bins.Count == 0)
@@ -119,7 +122,8 @@ public class RouteService : IRouteService
         }
     }
 
-    private static bool IsUrgent(BinView bin) => bin.Status == FillStatus.Overflow || bin.HasGarbageNearby;
+    // Срочно: переполнен, мусор вокруг или по графику машина сюда сегодня не едет
+    private static bool IsUrgent(BinView bin) => bin.Status == FillStatus.Overflow || bin.HasGarbageNearby || bin.OffSchedule;
 
     private GeoPoint? Depot() => ToPoint(_options.Depot);
 

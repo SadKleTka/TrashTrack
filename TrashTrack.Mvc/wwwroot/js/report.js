@@ -54,6 +54,23 @@
         el.className = 'status-line' + (kind ? ' status-' + kind : '');
     }
 
+    // График подворового вывоза Тазалыка там, где стоит человек (спрашиваем один раз)
+    let scheduleAsked = false;
+    async function showSchedule(p) {
+        if (scheduleAsked) return;
+        scheduleAsked = true;
+        const el = $('schedule-status');
+        try {
+            const data = await TT.api(`/api/Schedule?latitude=${p.latitude}&longitude=${p.longitude}`);
+            el.textContent = 'График Тазалыка: ' + data.message;
+            el.className = 'status-line' + (data.schedule && data.schedule.today ? ' status-ok' : '');
+        } catch (e) {
+            el.textContent = 'График Тазалыка не определён: ' + e.message;
+            el.className = 'status-line status-warn';
+        }
+        el.hidden = false;
+    }
+
     function watchGeo() {
         if (!navigator.geolocation) {
             setGeo('Браузер не умеет определять местоположение', 'error');
@@ -64,6 +81,7 @@
             position = { latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy: p.coords.accuracy };
             const good = position.accuracy <= 100;
             setGeo(`Геолокация: ±${Math.round(position.accuracy)} м` + (good ? '' : ' — неточно, выйдите на открытое место'), good ? 'ok' : 'warn');
+            if (good) showSchedule(position);
         }, e => setGeo(e.code === 1
             ? 'Доступ к местоположению запрещён — без него фото не примут'
             : 'Не удалось определить местоположение: ' + e.message, 'error'),

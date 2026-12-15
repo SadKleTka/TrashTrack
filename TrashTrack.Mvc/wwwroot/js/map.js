@@ -33,8 +33,15 @@
         return TT.STATUS[bin.status] || TT.STATUS.Unknown;
     }
 
+    // Срочно: переполнен, мусор вокруг или по графику мэрии машина сюда сегодня не едет (внеплановый выезд)
     function isUrgent(bin) {
-        return bin.status === 'Overflow' || bin.hasGarbageNearby;
+        return bin.status === 'Overflow' || bin.hasGarbageNearby || bin.offSchedule;
+    }
+
+    // Пометка по графику подворового вывоза Тазалыка
+    function scheduleTag(bin) {
+        if (!bin.schedule || bin.schedule.today == null) return '';
+        return bin.schedule.today ? ' · сегодня по графику' : ' · вне графика';
     }
 
     // --- Карта ---
@@ -119,7 +126,10 @@
         knownPickup = new Set(pickup.map(b => b.id));
 
         const urgent = pickup.filter(isUrgent).length;
+        const planned = pickup.filter(b => b.schedule && b.schedule.today).length;
+        const offSchedule = pickup.filter(b => b.offSchedule).length;
         $('stats').innerHTML = `Ждут мусоровоз: <b>${pickup.length}</b>` + (urgent ? ` · срочно: <b class="text-red">${urgent}</b>` : '') +
+            (planned || offSchedule ? `<small>По графику сегодня: ${planned} · вне графика: ${offSchedule}</small>` : '') +
             `<small>Обновлено ${new Date().toLocaleTimeString('ru-RU')}</small>`;
 
         if (!orderActive) renderList(pickup);
@@ -136,7 +146,7 @@
             ? sorted.map(b => `<li data-id="${b.id}" class="${b.id === selectedId ? 'active' : ''}">
                     <i style="background:${statusOf(b).color}"></i>
                     <div><b>${TT.esc(statusOf(b).text)}${b.fillLevel != null ? ` · ${b.fillLevel}%` : ''}</b>
-                    <small>${TT.esc(b.summary)} · ${TT.timeAgo(b.lastReportAt)}</small></div></li>`).join('')
+                    <small>${TT.esc(b.summary)} · ${TT.timeAgo(b.lastReportAt)}${scheduleTag(b)}</small></div></li>`).join('')
             : '<li class="empty">Полных баков нет 🎉</li>';
         $('bin-list').querySelectorAll('li[data-id]').forEach(li => li.addEventListener('click', () => select(li.dataset.id, true)));
     }
@@ -155,7 +165,7 @@
 
         for (const bin of bins) {
             if (!visible.has(bin.id)) continue;
-            const key = bin.status + bin.hasGarbageNearby + bin.latitude + bin.longitude;
+            const key = bin.status + bin.hasGarbageNearby + bin.offSchedule + bin.latitude + bin.longitude;
             const existing = markers.get(bin.id);
             if (existing && existing.key === key) continue;
             if (existing) existing.marker.destroy();
@@ -195,7 +205,8 @@
                 <b style="color:${status.color}">${TT.esc(status.text)}${bin.fillLevel != null ? ` · ~${bin.fillLevel}%` : ''}</b>
                 <span>${TT.esc(bin.summary)}</span>
                 <small>Фото: ${TT.timeAgo(bin.lastReportAt)} · всего ${bin.reportsCount}
-                    ${bin.collectedAt ? ` · вывозили ${TT.timeAgo(bin.collectedAt)}` : ''}</small>
+                    ${bin.collectedAt ? ` · вывозили ${TT.timeAgo(bin.collectedAt)}` : ' · отметок о вывозе нет'}</small>
+                ${bin.schedule ? `<small>📅 ${TT.esc(bin.schedule.text)}</small>` : ''}
                 <div class="row">
                     <button class="btn btn-small" id="card-route" type="button">Маршрут сюда</button>
                     <button class="btn btn-small btn-ghost" id="card-collected" type="button">✓ Вывезено</button>

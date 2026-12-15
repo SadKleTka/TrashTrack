@@ -79,5 +79,23 @@ public class Bin
     /// </summary>
     public Guid? CollectedByUserId { get; set; }
 
+    /// <summary>
+    /// Район города по 2ГИС (null — ещё не узнавали, "" — 2ГИС не знает)
+    /// </summary>
+    [MaxLength(128)]
+    public string? District { get; set; }
+
+    /// <summary>
+    /// Жилмассив или микрорайон по 2ГИС — по нему ищется график подворового вывоза
+    /// </summary>
+    [MaxLength(128)]
+    public string? LivingArea { get; set; }
+
+    /// <summary>
+    /// Улица по 2ГИС
+    /// </summary>
+    [MaxLength(128)]
+    public string? Street { get; set; }
+
     public ICollection<BinReport> Reports { get; set; } = [];
 }

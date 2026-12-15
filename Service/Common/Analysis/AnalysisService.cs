@@ -2,27 +2,29 @@ using DomainModel.Models.Model.Analysis;
 using Enum.Enums;
 using Manager.ServiceManager.Ai;
 using Microsoft.Extensions.Options;
+using Models.DefaultModels;
 
 namespace Service.Common.Analysis;
 
 /// <summary>
-/// Превращает сырые рамки YOLO в понятный результат: насколько полон бак и нужен ли вывоз
+/// Превращает сырые рамки YOLO в понятный результат: насколько полон бак и нужен ли вывоз.
+/// Смысл каждого класса модели берётся из appsettings → Ai:Classes
 /// </summary>
 public class AnalysisService : IAnalysisService
 {
     private readonly IYoloDetector _detector;
-    private readonly AiOptions _options;
+    private readonly Dictionary<string, AiClassRule> _rules;
 
     public AnalysisService(IYoloDetector detector, IOptions<AiOptions> options)
     {
         _detector = detector;
-        _options = options.Value;
+        _rules = options.Value.Classes;
     }
 
-    public async Task<AnalysisExecuteResult> AnalyzePhoto(Stream image, CancellationToken cancellationToken = default)
+    public async Task<DataExecuteResult<AnalysisResult>> AnalyzePhoto(Stream image, CancellationToken cancellationToken = default)
     {
         if (!_detector.IsReady)
-            return new AnalysisExecuteResult { State = ExecuteState.Error, Message = _detector.Error ?? "Модель не загружена", MessageCode = "503" };
+            return new(_detector.Error ?? "Модель не загружена", ExecuteState.Error, "503");
 
         DetectionOutput output;
         try
@@ -31,31 +33,26 @@ public class AnalysisService : IAnalysisService
         }
         catch (InvalidImageException ex)
         {
-            return new AnalysisExecuteResult { State = ExecuteState.Error, Message = ex.Message, MessageCode = "415" };
+            return new(ex.Message, ExecuteState.Error, "415");
         }
 
-        var detections = output.Detections
+        var detections = new List<Detection>();
+        foreach (var detection in output.Detections)
+        {
+            var rule = _rules.GetValueOrDefault(detection.Label);
             // У класса может быть свой порог: например, overfull без бака на фото — частая ложная тревога
-            .Where(d => d.Confidence >= (FindRule(d.Label)?.MinConfidence ?? 0))
-            .Select(d => new AnalysisDetection
-            {
-                ClassId = d.ClassId,
-                Label = d.Label,
-                Confidence = d.Confidence,
-                X = d.X,
-                Y = d.Y,
-                Width = d.Width,
-                Height = d.Height,
-                Kind = FindRule(d.Label)?.Kind ?? DetectionKind.Unknown
-            })
-            .ToList();
+            if (detection.Confidence < (rule?.MinConfidence ?? 0))
+                continue;
+
+            detection.Kind = rule?.Kind ?? DetectionKind.Unknown;
+            detections.Add(detection);
+        }
 
         var result = Interpret(detections);
         result.ImageWidth = output.ImageWidth;
         result.ImageHeight = output.ImageHeight;
         result.ElapsedMs = output.ElapsedMs;
-
-        return new AnalysisExecuteResult { State = ExecuteState.OK, Message = "Фото проанализировано", MessageCode = "200", Result = result };
+        return new("Фото проанализировано", ExecuteState.OK, "200", result);
     }
 
     public AiStatus GetStatus()
@@ -64,7 +61,7 @@ public class AnalysisService : IAnalysisService
             .OrderBy(c => c.Key)
             .Select(c =>
             {
-                var rule = FindRule(c.Value);
+                var rule = _rules.GetValueOrDefault(c.Value);
                 return new AiClassStatus(c.Key, c.Value, rule != null, rule?.Kind.ToString(), rule?.FillLevel, rule?.WasteType?.ToString());
             })
             .ToList();
@@ -72,31 +69,32 @@ public class AnalysisService : IAnalysisService
         return new AiStatus(_detector.IsReady, _detector.Error, _detector.ModelPath, classes);
     }
 
-    private AnalysisResult Interpret(List<AnalysisDetection> detections)
+    private AnalysisResult Interpret(List<Detection> detections)
     {
-        var bins = detections
-            .Select(d => (Detection: d, Rule: FindRule(d.Label)))
-            .Where(x => x.Rule is { Kind: DetectionKind.Bin, FillLevel: not null })
+        // Заполненность каждого бака на фото (у класса бака в настройках есть FillLevel)
+        var binLevels = detections
+            .Where(d => d.Kind == DetectionKind.Bin)
+            .Select(d => _rules[d.Label].FillLevel)
+            .OfType<int>()
             .ToList();
 
-        var garbage = detections
-            .Select(d => (Detection: d, Rule: FindRule(d.Label)))
-            .Where(x => x.Rule is { Kind: DetectionKind.Garbage })
+        // Типы мусора вне бака
+        var wasteTypes = detections
+            .Where(d => d.Kind == DetectionKind.Garbage)
+            .Select(d => _rules[d.Label].WasteType ?? WasteType.Household)
+            .Distinct()
             .ToList();
 
         // Урны выносят руками до ближайшего контейнера: мусоровозу они не интересны, в заполненность не идут
         var urnCount = detections.Count(d => d.Kind == DetectionKind.Urn);
 
         // Берём самый полный бак: вывозить надо, даже если полон только один из нескольких
-        int? fillLevel = bins.Count > 0 ? bins.Max(x => x.Rule!.FillLevel!.Value) : null;
-        var hasGarbageNearby = garbage.Count > 0;
-        var wasteTypes = garbage
-            .Select(x => x.Rule!.WasteType ?? WasteType.Household)
-            .Distinct()
-            .ToList();
+        int? fillLevel = binLevels.Count > 0 ? binLevels.Max() : null;
+        var hasGarbageNearby = wasteTypes.Count > 0;
 
         var status = fillLevel switch
         {
+            _ when hasGarbageNearby => FillStatus.Overflow, // мусор рядом с баком — это переполнение
             null => FillStatus.Unknown,
             < 35 => FillStatus.Empty,
             < 70 => FillStatus.Half,
@@ -104,19 +102,15 @@ public class AnalysisService : IAnalysisService
             _ => FillStatus.Overflow
         };
 
-        // Мусор рядом с баком — это переполнение, даже если сам бак модель сочла неполным
-        if (hasGarbageNearby)
-            status = FillStatus.Overflow;
-
         return new AnalysisResult
         {
             FillLevel = fillLevel,
             Status = status,
             HasGarbageNearby = hasGarbageNearby,
-            BinCount = bins.Count,
+            BinCount = binLevels.Count,
             UrnCount = urnCount,
             WasteTypes = wasteTypes,
-            Summary = BuildSummary(status, fillLevel, wasteTypes, bins.Count, urnCount, detections.Count),
+            Summary = BuildSummary(status, fillLevel, wasteTypes, binLevels.Count, urnCount, detections.Count),
             Detections = detections
         };
     }
@@ -141,7 +135,6 @@ public class AnalysisService : IAnalysisService
 
         if (binCount > 1)
             text += $"; баков на фото: {binCount}";
-
         if (wasteTypes.Contains(WasteType.Bulky))
             text += "; есть крупногабарит — нужен самосвал с погрузчиком";
         if (wasteTypes.Contains(WasteType.Construction))
@@ -150,10 +143,5 @@ public class AnalysisService : IAnalysisService
             text += "; есть ветки/листья";
 
         return text;
-    }
-
-    private AiClassRule? FindRule(string label)
-    {
-        return _options.Classes.GetValueOrDefault(label);
     }
 }

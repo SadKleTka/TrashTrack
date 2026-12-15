@@ -37,6 +37,10 @@ namespace DataManager.DataContract.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("District")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<int?>("FillLevel")
                         .HasColumnType("integer");
 
@@ -53,6 +57,10 @@ namespace DataManager.DataContract.Migrations
                     b.Property<double>("Latitude")
                         .HasColumnType("double precision");
 
+                    b.Property<string>("LivingArea")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<double>("Longitude")
                         .HasColumnType("double precision");
 
@@ -61,6 +69,10 @@ namespace DataManager.DataContract.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Street")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
 
                     b.Property<string>("Summary")
                         .IsRequired()

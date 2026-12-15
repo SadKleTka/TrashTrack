@@ -16,4 +16,9 @@ public interface ITwoGisCatalog
     /// Ближайший к точке объект «мусорный контейнер» в 2ГИС и расстояние до него, м (null — в радиусе нет)
     /// </summary>
     Task<(string Name, double DistanceMeters)?> FindNearestContainerAsync(GeoPoint point, double radiusMeters, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Район, жилмассив и улица точки (обратный геокодер 2ГИС)
+    /// </summary>
+    Task<PlaceArea> GetAreaAsync(GeoPoint point, CancellationToken cancellationToken = default);
 }

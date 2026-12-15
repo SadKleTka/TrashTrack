@@ -15,4 +15,8 @@
       <ProjectReference Include="..\..\DataManager\DataContract\DataContract.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <None Update="Schedule\tazalyk-schedule.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
 </Project>

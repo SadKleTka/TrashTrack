@@ -60,7 +60,7 @@ public class AnalysisResult
     /// <summary>
     /// Все найденные объекты
     /// </summary>
-    public List<AnalysisDetection> Detections { get; set; } = [];
+    public List<Detection> Detections { get; set; } = [];
 
     /// <summary>
     /// Время работы нейросети, мс
@@ -68,13 +68,3 @@ public class AnalysisResult
     public long ElapsedMs { get; set; }
 }
 
-/// <summary>
-/// Найденный объект вместе с его смыслом из настроек
-/// </summary>
-public class AnalysisDetection : Detection
-{
-    /// <summary>
-    /// Бак или мусор вне бака
-    /// </summary>
-    public DetectionKind Kind { get; set; }
-}

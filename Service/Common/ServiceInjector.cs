@@ -10,6 +10,7 @@ using Service.Common.Auth;
 using Service.Common.Bins;
 using Service.Common.Report;
 using Service.Common.Route;
+using Service.Common.Schedule;
 
 namespace Service.Common.ServiceInjector;
 
@@ -41,6 +42,7 @@ public static class ServiceInjector
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IBinService, BinService>();
         services.AddScoped<IRouteService, RouteService>();
+        services.AddScoped<IScheduleService, ScheduleService>();
 
         return services;
     }

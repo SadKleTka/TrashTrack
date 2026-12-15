@@ -8,44 +8,26 @@ using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 namespace Manager.ServiceManager.Photo;
 
 /// <summary>
-/// EXIF через ImageSharp. Ошибки библиотеки превращаем в InvalidImageException
+/// Читает из EXIF фото геометку и время съёмки
 /// </summary>
 public class PhotoInspector : IPhotoInspector
 {
-    // В EXIF время съёмки записано по часам телефона без пояса. Если пояса нет — считаем, что снимали в Бишкеке (UTC+6)
-    private static readonly TimeSpan DefaultOffset = TimeSpan.FromHours(6);
+    // Часовой пояс, если телефон его не записал: снимали в Бишкеке (UTC+6)
+    private static readonly TimeSpan Bishkek = TimeSpan.FromHours(6);
 
     public PhotoMetadata Read(byte[] photo)
     {
-        ImageInfo info;
-        try
-        {
-            info = Image.Identify(photo);
-        }
-        catch (UnknownImageFormatException ex)
-        {
-            throw new InvalidImageException("Файл не похож на изображение", ex);
-        }
-        catch (InvalidImageContentException ex)
-        {
-            throw new InvalidImageException("Изображение повреждено", ex);
-        }
-
-        var exif = info.Metadata.ExifProfile;
+        var exif = ImageLoader.Identify(photo).Metadata.ExifProfile;
         if (exif == null)
             return new PhotoMetadata();
 
-        return new PhotoMetadata
-        {
-            Location = ReadLocation(exif),
-            TakenAt = ReadTakenAt(exif)
-        };
+        return new PhotoMetadata { Location = ReadLocation(exif), TakenAt = ReadTakenAt(exif) };
     }
 
     private static GeoPoint? ReadLocation(ExifProfile exif)
     {
-        var latitude = ReadCoordinate(exif, ExifTag.GPSLatitude, ExifTag.GPSLatitudeRef, "S");
-        var longitude = ReadCoordinate(exif, ExifTag.GPSLongitude, ExifTag.GPSLongitudeRef, "W");
+        var latitude = ToDegrees(Get(exif, ExifTag.GPSLatitude), Get(exif, ExifTag.GPSLatitudeRef), "S");
+        var longitude = ToDegrees(Get(exif, ExifTag.GPSLongitude), Get(exif, ExifTag.GPSLongitudeRef), "W");
         if (latitude == null || longitude == null)
             return null;
 
@@ -57,46 +39,35 @@ public class PhotoInspector : IPhotoInspector
     }
 
     /// <summary>
-    /// Градусы, минуты, секунды → десятичные градусы
+    /// [градусы, минуты, секунды] → десятичные градусы; южная широта и западная долгота — с минусом
     /// </summary>
-    private static double? ReadCoordinate(ExifProfile exif, ExifTag<Rational[]> valueTag, ExifTag<string> refTag, string negativeRef)
+    private static double? ToDegrees(Rational[]? parts, string? reference, string negativeReference)
     {
-        if (!exif.TryGetValue(valueTag, out var value) || value?.Value is not { Length: >= 1 } parts)
+        if (parts is not { Length: > 0 } || parts.Any(p => p.Denominator == 0))
             return null;
 
-        double result = 0;
-        double divider = 1;
-        foreach (var part in parts.Take(3))
-        {
-            if (part.Denominator == 0)
-                return null;
-            result += part.ToDouble() / divider;
-            divider *= 60;
-        }
-
-        if (exif.TryGetValue(refTag, out var reference) &&
-            string.Equals(reference?.Value?.Trim(), negativeRef, StringComparison.OrdinalIgnoreCase))
-            result = -result;
-
-        return result;
+        var degrees = parts.Take(3).Select((part, i) => part.ToDouble() / Math.Pow(60, i)).Sum();
+        return reference?.Trim().Equals(negativeReference, StringComparison.OrdinalIgnoreCase) == true ? -degrees : degrees;
     }
+
+    private static T? Get<T>(ExifProfile exif, ExifTag<T> tag) =>
+        exif.TryGetValue(tag, out var value) ? value!.Value : default;
 
     private static DateTime? ReadTakenAt(ExifProfile exif)
     {
-        string? raw = null;
-        if (exif.TryGetValue(ExifTag.DateTimeOriginal, out var original))
-            raw = original?.Value;
-        if (string.IsNullOrWhiteSpace(raw) && exif.TryGetValue(ExifTag.DateTime, out var changed))
-            raw = changed?.Value;
+        // Время съёмки, а если его нет — время последнего изменения. Формат EXIF: "2026:12:15 14:30:00"
+        var raw = Get(exif, ExifTag.DateTimeOriginal);
+        if (string.IsNullOrWhiteSpace(raw))
+            raw = Get(exif, ExifTag.DateTime);
 
-        if (string.IsNullOrWhiteSpace(raw) ||
-            !DateTime.TryParseExact(raw.Trim().TrimEnd('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
+        if (!DateTime.TryParseExact(raw?.Trim().TrimEnd('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
             return null;
 
-        var offset = DefaultOffset;
-        if (exif.TryGetValue(ExifTag.OffsetTimeOriginal, out var offsetValue) &&
-            TimeSpan.TryParse(offsetValue?.Value?.TrimStart('+'), CultureInfo.InvariantCulture, out var parsed))
-            offset = offsetValue!.Value!.StartsWith('-') ? -parsed.Duration() : parsed;
+        // Часовой пояс телефон пишет отдельно: "+06:00"
+        var offsetText = Get(exif, ExifTag.OffsetTimeOriginal);
+        var offset = TimeSpan.TryParse(offsetText?.TrimStart('+'), CultureInfo.InvariantCulture, out var parsed)
+            ? (offsetText!.StartsWith('-') ? -parsed.Duration() : parsed)
+            : Bishkek;
 
         return new DateTimeOffset(local, offset).UtcDateTime;
     }

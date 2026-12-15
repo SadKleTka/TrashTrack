@@ -16,7 +16,7 @@
 | `DomainModel/Models` | `Entity/` — сущности БД, `Model/` — модели запросов/ответов, `DefaultModels/ExecuteResult` |
 | `DataManager/DataContract` | `AppDbContext`, `AddDataBase`, `Migrations/` (применяются при старте сайта) |
 | `Security/Authentication` | JWT (как в Мафии): `JwtOptions`, `JwtTokenGenerator`, `AddAuthenticationModule` |
-| `Manager/ServiceManager` | Отдельные процессы: нейросеть (`Ai/`), EXIF и хранение фото (`Photo/`), 2ГИС (`TwoGis/`: ссылки, поиск, маршруты), оптимизатор объезда (`Routing/`), `Geo/`. Регистрация — `AddManager` |
+| `Manager/ServiceManager` | Отдельные процессы: нейросеть (`Ai/`), EXIF и хранение фото (`Photo/`), 2ГИС (`TwoGis/`: ссылки, поиск, маршруты), оптимизатор объезда (`Routing/`), график подворового вывоза Тазалыка из поста мэрии (`Schedule/tazalyk-schedule.json`, правится без кода), `Geo/`. Регистрация — `AddManager` |
 | `Service/Common` | Тонкие бизнес-сервисы: вызывают менеджеры и возвращают `ExecuteResult`. Регистрация — `AddTheSystem` |
 | `TrashTrack.Mvc` | Страницы в `Areas/<Раздел>/` (`HomeController` + `Views/Home/Index.cshtml`, `Layout = null`), API-контроллеры `api/[controller]` |
 
@@ -40,7 +40,7 @@
 - Модель: `TrashTrack.Mvc/AiModels/bins.onnx`, обучение — `Training/train_bins_colab.ipynb` (Google Colab, секрет `ROBOFLOW_API_KEY`). Подробности — `TrashTrack.Mvc/AiModels/README.md`.
 - Смысл классов модели задаётся в `appsettings.json` → `Ai:Classes` (`Kind`, `FillLevel`, `WasteType`); при смене датасета код не меняется.
 - Ноутбук дообучения собирает ~6 тыс. фото: Roboflow (старый датасет + ещё 7), GBS с Zenodo, фон из COCO. Классы: `empty, low, half, high, full, overfull, bin, urn, garbage`. `urn` — урна, мусоровоз к ней не едет (`Kind: Urn`).
-- Известная проблема текущей модели (300 фото): ложные `overfull` на фото без бака (смягчено `MinConfidence: 0.55`) и урны не отличаются от контейнеров — уходит после дообучения.
+- Текущая модель (15.12.2026, YOLO11s, ~6 тыс. фото): mAP50 0.735, ложных баков на посторонних фото нет; слабые классы — `high` и `urn`, закрытый бак с мусором сверху видит как `empty`.
 
 ## Git
 
