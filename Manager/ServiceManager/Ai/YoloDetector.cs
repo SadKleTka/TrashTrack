@@ -54,6 +54,9 @@ public sealed partial class YoloDetector : IYoloDetector, IDisposable
     public bool IsReady => _session != null;
     public IReadOnlyDictionary<int, string> ClassNames { get; } = new Dictionary<int, string>();
 
+    /// <summary>
+    /// Найти на фото баки, урны и мусор: рамки в пикселях исходного фото
+    /// </summary>
     public async Task<DetectionOutput> DetectAsync(Stream image, CancellationToken cancellationToken = default)
     {
         if (_session == null)
@@ -179,8 +182,14 @@ public sealed partial class YoloDetector : IYoloDetector, IDisposable
             .ToDictionary(m => int.Parse(m.Groups[1].Value), m => m.Groups[2].Value);
     }
 
+    /// <summary>
+    /// Пара «номер: 'имя'» в строке классов из метаданных ONNX
+    /// </summary>
     [GeneratedRegex(@"(\d+)\s*:\s*['""]([^'""]*)['""]")]
     private static partial Regex ClassNameRegex();
 
+    /// <summary>
+    /// Освободить сессию OnnxRuntime
+    /// </summary>
     public void Dispose() => _session?.Dispose();
 }

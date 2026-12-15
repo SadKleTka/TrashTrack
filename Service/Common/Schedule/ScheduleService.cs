@@ -22,6 +22,9 @@ public class ScheduleService : IScheduleService
         _schedule = schedule;
     }
 
+    /// <summary>
+    /// График для точки: район и жилмассив по 2ГИС → дни вывоза
+    /// </summary>
     public async Task<DataExecuteResult<CollectionSchedule>> ForPoint(GeoPoint point, CancellationToken cancellationToken = default)
     {
         try
@@ -35,6 +38,9 @@ public class ScheduleService : IScheduleService
         }
     }
 
+    /// <summary>
+    /// Записать в площадку район, жилмассив и улицу из 2ГИС (в БД не сохраняет)
+    /// </summary>
     public async Task FillArea(BinEntity bin, CancellationToken cancellationToken = default)
     {
         if (bin.District != null)
@@ -54,6 +60,9 @@ public class ScheduleService : IScheduleService
         }
     }
 
+    /// <summary>
+    /// График площадки по сохранённому району (null — район ещё не узнавали)
+    /// </summary>
     public CollectionSchedule? ForBin(BinEntity bin) =>
         bin.District == null ? null : _schedule.Find(new PlaceArea(bin.District, bin.LivingArea, bin.Street));
 }

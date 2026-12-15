@@ -35,6 +35,9 @@ public class TazalykSchedule : ITazalykSchedule
 
     public DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(_file.UtcOffsetHours));
 
+    /// <summary>
+    /// Найти дни вывоза для места и составить текст для жителя и водителя
+    /// </summary>
     public CollectionSchedule Find(PlaceArea place)
     {
         var result = new CollectionSchedule
@@ -80,8 +83,7 @@ public class TazalykSchedule : ITazalykSchedule
     }
 
     /// <summary>
-    /// Зоны района, куда попадает место. Сначала точное совпадение жилмассива,
-    /// потом частичное («Кок-Жар» ⊂ «Верхний Кок-Жар» — только если точного нет), потом улица по фамилии
+    /// Записи графика района для места: точное совпадение жилмассива, иначе частичное, иначе улица по фамилии
     /// </summary>
     private static List<(DayOfWeek Day, string Area)> MatchAreas(ScheduleDistrict district, PlaceArea place)
     {
@@ -113,26 +115,42 @@ public class TazalykSchedule : ITazalykSchedule
         return [];
     }
 
+    /// <summary>
+    /// Запись графика — улица или проспект, а не жилмассив
+    /// </summary>
     private static bool IsStreet(string area) => area.StartsWith("ул.") || area.StartsWith("пр.");
 
-    // «ж/м Арча-Бешик (Семетей — Садырбаева)» → «арчабешик»
+    /// <summary>
+    /// Название зоны для сравнения: «ж/м Арча-Бешик (Семетей — Садырбаева)» → «арчабешик»
+    /// </summary>
     private static string AreaName(string area) => Normalize(WithoutBrackets(area));
 
+    /// <summary>
+    /// Название без уточнения в скобках
+    /// </summary>
     private static string WithoutBrackets(string area)
     {
         var bracket = area.IndexOf('(');
         return (bracket > 0 ? area[..bracket] : area).Trim();
     }
 
-    // «ул. Ю. Абдрахманова» и «улица Юсупа Абдрахманова» → «абдрахманова»
+    /// <summary>
+    /// Фамилия из названия улицы: «ул. Ю. Абдрахманова» и «улица Юсупа Абдрахманова» → «абдрахманова»
+    /// </summary>
     private static string LastWord(string street)
     {
         var words = Clean(street).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return words.Length == 0 ? string.Empty : new string(words[^1].Where(char.IsLetterOrDigit).ToArray());
     }
 
+    /// <summary>
+    /// Только буквы и цифры в нижнем регистре, без «ж/м», «улица» и кыргызских букв
+    /// </summary>
     private static string Normalize(string text) => new(Clean(text).Where(char.IsLetterOrDigit).ToArray());
 
+    /// <summary>
+    /// Нижний регистр, кыргызские буквы → русские, служебные слова → пробелы
+    /// </summary>
     private static string Clean(string text)
     {
         var s = text.ToLowerInvariant().Replace('ё', 'е').Replace('ө', 'о').Replace('ү', 'у').Replace('ң', 'н');

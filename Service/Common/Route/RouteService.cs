@@ -41,6 +41,9 @@ public class RouteService : IRouteService
         _schedule = schedule;
     }
 
+    /// <summary>
+    /// Маршрут от водителя (или автобазы) до одной площадки
+    /// </summary>
     public async Task<DataExecuteResult<RouteResult>> ToBin(Guid binId, GeoPoint? from, CancellationToken cancellationToken = default)
     {
         var bin = await _context.Bins.AsNoTracking().FirstOrDefaultAsync(b => b.BinId == binId, cancellationToken);
@@ -56,6 +59,9 @@ public class RouteService : IRouteService
         return new DataExecuteResult<RouteResult>(message, ExecuteState.OK, "200", route);
     }
 
+    /// <summary>
+    /// Объезд полных площадок в лучшем порядке, срочные пораньше, и до полигона
+    /// </summary>
     public async Task<DataExecuteResult<RouteResult>> Optimal(GeoPoint? from, CancellationToken cancellationToken = default)
     {
         var start = from ?? Depot();
@@ -122,13 +128,24 @@ public class RouteService : IRouteService
         }
     }
 
-    // Срочно: переполнен, мусор вокруг или по графику машина сюда сегодня не едет
+    /// <summary>
+    /// Срочно: переполнен, мусор вокруг или по графику машина сюда сегодня не едет
+    /// </summary>
     private static bool IsUrgent(BinView bin) => bin.Status == FillStatus.Overflow || bin.HasGarbageNearby || bin.OffSchedule;
 
+    /// <summary>
+    /// Точка автобазы из настроек
+    /// </summary>
     private GeoPoint? Depot() => ToPoint(_options.Depot);
 
+    /// <summary>
+    /// Точка полигона из настроек
+    /// </summary>
     private GeoPoint? Landfill() => ToPoint(_options.Landfill);
 
+    /// <summary>
+    /// Массив [долгота, широта] из настроек → точка (null — не задана)
+    /// </summary>
     private static GeoPoint? ToPoint(double[] lonLat) =>
         lonLat.Length >= 2 ? new GeoPoint(lonLat[1], lonLat[0]) : null;
 }

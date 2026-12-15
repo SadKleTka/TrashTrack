@@ -32,5 +32,8 @@ public static class GeoMath
         return (lat, lon);
     }
 
+    /// <summary>
+    /// Градусы → радианы
+    /// </summary>
     private static double ToRadians(double degrees) => degrees * Math.PI / 180;
 }

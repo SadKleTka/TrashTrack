@@ -26,6 +26,9 @@ public class BinService : IBinService
         _schedule = schedule;
     }
 
+    /// <summary>
+    /// Все площадки с графиком вывоза; заодно узнаёт район у нескольких старых
+    /// </summary>
     public async Task<List<BinView>> GetAll(CancellationToken cancellationToken = default)
     {
         var bins = await _context.Bins
@@ -43,6 +46,9 @@ public class BinService : IBinService
         return bins.Select(b => ToView(b, _schedule.ForBin(b))).ToList();
     }
 
+    /// <summary>
+    /// Отметить вывоз: площадка пустая, запомнить кто и когда вывез
+    /// </summary>
     public async Task<DataExecuteResult<BinView>> MarkCollected(Guid binId, Guid userId, CancellationToken cancellationToken = default)
     {
         var bin = await _context.Bins.FirstOrDefaultAsync(b => b.BinId == binId, cancellationToken);
@@ -60,6 +66,9 @@ public class BinService : IBinService
         return new DataExecuteResult<BinView>("Отмечено: мусор вывезен", ExecuteState.OK, "200", ToView(bin, _schedule.ForBin(bin)));
     }
 
+    /// <summary>
+    /// Площадка из БД → модель для карты
+    /// </summary>
     public static BinView ToView(BinEntity bin, CollectionSchedule? schedule) => new()
     {
         Id = bin.BinId,

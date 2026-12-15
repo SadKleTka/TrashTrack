@@ -21,6 +21,9 @@ public class TwoGisCatalog : ITwoGisCatalog
         _options = options.Value;
     }
 
+    /// <summary>
+    /// Координаты объекта 2ГИС по его номеру
+    /// </summary>
     public async Task<GeoPoint?> GetPointByIdAsync(string id, CancellationToken cancellationToken = default)
     {
         var url = $"{_options.CatalogUrl}/byid?id={Uri.EscapeDataString(id)}&fields=items.point&key={_options.ApiKey}";
@@ -28,6 +31,9 @@ public class TwoGisCatalog : ITwoGisCatalog
         return ReadItems(json.RootElement).Select(i => i.Point).FirstOrDefault();
     }
 
+    /// <summary>
+    /// Ближайший «мусорный контейнер» в 2ГИС в радиусе от точки
+    /// </summary>
     public async Task<(string Name, double DistanceMeters)?> FindNearestContainerAsync(GeoPoint point, double radiusMeters, CancellationToken cancellationToken = default)
     {
         var url = $"{_options.CatalogUrl}?q={Uri.EscapeDataString(ContainerQuery)}" +
@@ -44,6 +50,9 @@ public class TwoGisCatalog : ITwoGisCatalog
             .FirstOrDefault();
     }
 
+    /// <summary>
+    /// Район, жилмассив и улица точки через обратный геокодер 2ГИС
+    /// </summary>
     public async Task<PlaceArea> GetAreaAsync(GeoPoint point, CancellationToken cancellationToken = default)
     {
         var url = $"{_options.CatalogUrl}/geocode?lat={point.Latitude.ToString(CultureInfo.InvariantCulture)}" +
@@ -78,9 +87,15 @@ public class TwoGisCatalog : ITwoGisCatalog
         return new PlaceArea(district, livingArea, street);
     }
 
+    /// <summary>
+    /// Строковое свойство JSON-объекта (null — нет или не строка)
+    /// </summary>
     private static string? Text(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
+    /// <summary>
+    /// GET-запрос к Places API; сетевые ошибки → TwoGisException
+    /// </summary>
     private async Task<JsonDocument> GetJson(string url, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(_options.ApiKey))
@@ -97,6 +112,9 @@ public class TwoGisCatalog : ITwoGisCatalog
         }
     }
 
+    /// <summary>
+    /// Названия и координаты объектов из ответа Places API
+    /// </summary>
     private static IEnumerable<(string Name, GeoPoint Point)> ReadItems(JsonElement root)
     {
         if (!root.TryGetProperty("result", out var result) || !result.TryGetProperty("items", out var items))

@@ -27,6 +27,9 @@ public partial class TwoGisLinkResolver : ITwoGisLinkResolver
         _http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(10) };
     }
 
+    /// <summary>
+    /// Ссылка 2ГИС или координаты «широта, долгота» → точка на карте
+    /// </summary>
     public async Task<GeoPoint> ResolveAsync(string link, CancellationToken cancellationToken = default)
     {
         link = (link ?? string.Empty).Trim();
@@ -56,6 +59,9 @@ public partial class TwoGisLinkResolver : ITwoGisLinkResolver
         throw new TwoGisException("В ссылке 2ГИС не нашлось места. Откройте точку в 2ГИС, нажмите «Поделиться» и скопируйте ссылку");
     }
 
+    /// <summary>
+    /// Достать точку из адреса: /geo/координаты, /firm/номер или центр карты ?m=
+    /// </summary>
     private async Task<GeoPoint?> TryParseUri(Uri uri, CancellationToken cancellationToken)
     {
         var path = WebUtility.UrlDecode(uri.AbsolutePath);
@@ -83,6 +89,9 @@ public partial class TwoGisLinkResolver : ITwoGisLinkResolver
         return null;
     }
 
+    /// <summary>
+    /// Следующий адрес редиректа (только на домены 2ГИС), null — редиректа нет
+    /// </summary>
     private async Task<Uri?> FollowRedirect(Uri uri, CancellationToken cancellationToken)
     {
         HttpResponseMessage response;
@@ -112,6 +121,9 @@ public partial class TwoGisLinkResolver : ITwoGisLinkResolver
         }
     }
 
+    /// <summary>
+    /// Ссылка ведёт на домен 2ГИС по http(s)
+    /// </summary>
     private static bool IsTwoGisHost(Uri uri)
     {
         if (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)
@@ -121,6 +133,9 @@ public partial class TwoGisLinkResolver : ITwoGisLinkResolver
         return TwoGisHostRegex().IsMatch(host);
     }
 
+    /// <summary>
+    /// Проверить, что широта и долгота в допустимых пределах
+    /// </summary>
     private static GeoPoint CheckRange(GeoPoint point)
     {
         if (point.Latitude is < -90 or > 90 || point.Longitude is < -180 or > 180)
@@ -128,20 +143,38 @@ public partial class TwoGisLinkResolver : ITwoGisLinkResolver
         return point;
     }
 
+    /// <summary>
+    /// Число с точкой независимо от языка системы
+    /// </summary>
     private static double Parse(string value) => double.Parse(value, CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// Координаты текстом: «42.8746, 74.6036»
+    /// </summary>
     [GeneratedRegex(@"^\s*(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)\s*$")]
     private static partial Regex RawCoordinatesRegex();
 
+    /// <summary>
+    /// Точка в пути ссылки: /geo/долгота,широта
+    /// </summary>
     [GeneratedRegex(@"/geo/(-?\d{1,3}\.\d+),(-?\d{1,2}\.\d+)")]
     private static partial Regex GeoPointRegex();
 
+    /// <summary>
+    /// Номер объекта в пути ссылки: /firm/номер или /geo/номер
+    /// </summary>
     [GeneratedRegex(@"/(?:firm|geo)/(\d{10,})")]
     private static partial Regex ObjectIdRegex();
 
+    /// <summary>
+    /// Центр карты в параметре m=долгота,широта
+    /// </summary>
     [GeneratedRegex(@"[?&]m=(-?\d{1,3}\.\d+),(-?\d{1,2}\.\d+)")]
     private static partial Regex MapCenterRegex();
 
+    /// <summary>
+    /// Домены 2ГИС: 2gis.kg, 2gis.ru, go.2gis.com и других стран
+    /// </summary>
     [GeneratedRegex(@"^(?:[a-z0-9-]+\.)*2gis\.(?:kg|ru|kz|com|ae|uz|az|am|ge|by|cl|cz|it|ua)$")]
     private static partial Regex TwoGisHostRegex();
 }

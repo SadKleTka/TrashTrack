@@ -15,6 +15,9 @@ public class PhotoInspector : IPhotoInspector
     // Часовой пояс, если телефон его не записал: снимали в Бишкеке (UTC+6)
     private static readonly TimeSpan Bishkek = TimeSpan.FromHours(6);
 
+    /// <summary>
+    /// Прочитать из EXIF геометку и время съёмки (нет EXIF — пустые данные)
+    /// </summary>
     public PhotoMetadata Read(byte[] photo)
     {
         var exif = ImageLoader.Identify(photo).Metadata.ExifProfile;
@@ -24,6 +27,9 @@ public class PhotoInspector : IPhotoInspector
         return new PhotoMetadata { Location = ReadLocation(exif), TakenAt = ReadTakenAt(exif) };
     }
 
+    /// <summary>
+    /// Геометка из EXIF (null — её нет или телефон записал 0,0)
+    /// </summary>
     private static GeoPoint? ReadLocation(ExifProfile exif)
     {
         var latitude = ToDegrees(Get(exif, ExifTag.GPSLatitude), Get(exif, ExifTag.GPSLatitudeRef), "S");
@@ -50,9 +56,15 @@ public class PhotoInspector : IPhotoInspector
         return reference?.Trim().Equals(negativeReference, StringComparison.OrdinalIgnoreCase) == true ? -degrees : degrees;
     }
 
+    /// <summary>
+    /// Значение тега EXIF или default, если тега нет
+    /// </summary>
     private static T? Get<T>(ExifProfile exif, ExifTag<T> tag) =>
         exif.TryGetValue(tag, out var value) ? value!.Value : default;
 
+    /// <summary>
+    /// Время съёмки в UTC; без часового пояса считаем, что снимали в Бишкеке
+    /// </summary>
     private static DateTime? ReadTakenAt(ExifProfile exif)
     {
         // Время съёмки, а если его нет — время последнего изменения. Формат EXIF: "2026:12:15 14:30:00"

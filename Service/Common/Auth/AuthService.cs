@@ -28,6 +28,9 @@ public class AuthService : IAuthService
         _options = options.Value;
     }
 
+    /// <summary>
+    /// Проверить логин или почту и пароль, выдать JWT-токен
+    /// </summary>
     public async Task<ExecuteResult> Login(LoginRequest request)
     {
         var login = (request.Login ?? string.Empty).Trim().ToLowerInvariant();
@@ -48,6 +51,9 @@ public class AuthService : IAuthService
         return new ExecuteResult(token, ExecuteState.OK, "200");
     }
 
+    /// <summary>
+    /// Создать сотрудника по коду Тазалыка: водителя или диспетчера
+    /// </summary>
     public async Task<ExecuteResult> Register(RegisterRequest r)
     {
         if (string.IsNullOrWhiteSpace(_options.EmployeeCode))
@@ -85,6 +91,9 @@ public class AuthService : IAuthService
         return new ExecuteResult("Регистрация прошла успешно, можете войти", ExecuteState.OK, "200");
     }
 
+    /// <summary>
+    /// Данные сотрудника по его номеру
+    /// </summary>
     public async Task<DataExecuteResult<UserResponse>> GetUser(Guid userId)
     {
         var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
@@ -105,6 +114,9 @@ public class AuthService : IAuthService
             SHA256.HashData(Encoding.UTF8.GetBytes(expected.Trim())));
     }
 
+    /// <summary>
+    /// Проверить пароль: от 8 символов, заглавная и строчная буква, цифра
+    /// </summary>
     private static ExecuteResult IsStrongPassword(string password)
     {
         var rules = new Dictionary<string, bool>

@@ -21,6 +21,9 @@ public partial class TwoGisRouting : ITwoGisRouting
         _options = options.Value;
     }
 
+    /// <summary>
+    /// Маршрут по дорогам через точки по порядку: отрезки строятся параллельно и склеиваются
+    /// </summary>
     public async Task<RoadRoute> BuildAsync(IReadOnlyList<GeoPoint> points, CancellationToken cancellationToken = default)
     {
         if (points.Count < 2)
@@ -49,6 +52,9 @@ public partial class TwoGisRouting : ITwoGisRouting
         return route;
     }
 
+    /// <summary>
+    /// Один запрос к Routing API: самый быстрый вариант с учётом пробок
+    /// </summary>
     private async Task<RoadRoute> BuildPiece(List<GeoPoint> points, CancellationToken cancellationToken)
     {
         var body = new
@@ -107,6 +113,9 @@ public partial class TwoGisRouting : ITwoGisRouting
         }
     }
 
+    /// <summary>
+    /// Добавить к линии маршрута пешеходный кусок в начале или в конце
+    /// </summary>
     private static void AddGeometry(RoadRoute route, JsonElement result, string property)
     {
         if (result.TryGetProperty(property, out var path) && path.TryGetProperty("geometry", out var geometry))
@@ -131,8 +140,14 @@ public partial class TwoGisRouting : ITwoGisRouting
         }
     }
 
+    /// <summary>
+    /// Обрезать ответ 2ГИС до 200 символов для сообщения об ошибке
+    /// </summary>
     private static string Shorten(string text) => text.Length > 200 ? text[..200] + "…" : text;
 
+    /// <summary>
+    /// Пара «долгота широта» внутри LINESTRING
+    /// </summary>
     [GeneratedRegex(@"(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)")]
     private static partial Regex PointRegex();
 }

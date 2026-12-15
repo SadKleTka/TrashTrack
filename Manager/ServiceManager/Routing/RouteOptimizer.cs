@@ -21,6 +21,9 @@ public class RouteOptimizer : IRouteOptimizer
     /// </summary>
     private const double UrgencyAttraction = 2;
 
+    /// <summary>
+    /// Выбрать до maxStops площадок и найти короткий порядок объезда со срочными пораньше
+    /// </summary>
     public List<RouteStop> Optimize(GeoPoint start, IReadOnlyList<RouteStop> stops, GeoPoint? finish, int maxStops)
     {
         // Машина не резиновая: если площадок много, берём срочные, потом ближайшие
@@ -37,6 +40,9 @@ public class RouteOptimizer : IRouteOptimizer
         return TwoOpt(start, order, finish);
     }
 
+    /// <summary>
+    /// Жадный порядок: каждый раз едем к ближайшей площадке, срочные притягивают сильнее
+    /// </summary>
     private static List<RouteStop> Greedy(GeoPoint start, List<RouteStop> stops)
     {
         var left = new List<RouteStop>(stops);
@@ -87,6 +93,9 @@ public class RouteOptimizer : IRouteOptimizer
         return best;
     }
 
+    /// <summary>
+    /// Цена порядка: длина пути до полигона + штраф за ожидание срочных площадок
+    /// </summary>
     private static double Cost(GeoPoint start, List<RouteStop> order, GeoPoint? finish)
     {
         double travelled = 0;

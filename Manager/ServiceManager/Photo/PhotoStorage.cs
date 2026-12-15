@@ -15,6 +15,9 @@ public class PhotoStorage : IPhotoStorage
         _options = options.Value;
     }
 
+    /// <summary>
+    /// Сохранить фото в uploads/год/месяц под случайным именем и вернуть ссылку
+    /// </summary>
     public async Task<string> SaveAsync(byte[] photo, string extension, CancellationToken cancellationToken = default)
     {
         extension = extension.ToLowerInvariant();

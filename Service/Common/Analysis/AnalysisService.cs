@@ -21,6 +21,9 @@ public class AnalysisService : IAnalysisService
         _rules = options.Value.Classes;
     }
 
+    /// <summary>
+    /// Прогнать фото через YOLO, отсеять неуверенные рамки и оценить заполненность
+    /// </summary>
     public async Task<DataExecuteResult<AnalysisResult>> AnalyzePhoto(Stream image, CancellationToken cancellationToken = default)
     {
         if (!_detector.IsReady)
@@ -55,6 +58,9 @@ public class AnalysisService : IAnalysisService
         return new("Фото проанализировано", ExecuteState.OK, "200", result);
     }
 
+    /// <summary>
+    /// Загружена ли модель и как её классы описаны в Ai:Classes
+    /// </summary>
     public AiStatus GetStatus()
     {
         var classes = _detector.ClassNames
@@ -69,6 +75,9 @@ public class AnalysisService : IAnalysisService
         return new AiStatus(_detector.IsReady, _detector.Error, _detector.ModelPath, classes);
     }
 
+    /// <summary>
+    /// Рамки → заполненность самого полного бака, мусор рядом, урны и статус
+    /// </summary>
     private AnalysisResult Interpret(List<Detection> detections)
     {
         // Заполненность каждого бака на фото (у класса бака в настройках есть FillLevel)
@@ -115,6 +124,9 @@ public class AnalysisService : IAnalysisService
         };
     }
 
+    /// <summary>
+    /// Короткий текст для человека: насколько полон бак и что ещё видно на фото
+    /// </summary>
     private static string BuildSummary(FillStatus status, int? fillLevel, List<WasteType> wasteTypes, int binCount, int urnCount, int detectionCount)
     {
         if (detectionCount == 0)

@@ -12,6 +12,9 @@ namespace Manager.ServiceManager;
 /// </summary>
 public static class ManagerInjector
 {
+    /// <summary>
+    /// Зарегистрировать менеджеры: нейросеть, фото, 2ГИС, оптимизатор объезда, график Тазалыка
+    /// </summary>
     public static IServiceCollection AddManager(this IServiceCollection services)
     {
         services.AddSingleton<IYoloDetector, YoloDetector>();

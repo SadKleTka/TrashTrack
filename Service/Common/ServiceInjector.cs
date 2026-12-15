@@ -19,6 +19,9 @@ namespace Service.Common.ServiceInjector;
 /// </summary>
 public static class ServiceInjector
 {
+    /// <summary>
+    /// Зарегистрировать БД, JWT, настройки, менеджеры и сервисы
+    /// </summary>
     public static IServiceCollection AddTheSystem(
         this IServiceCollection services,
         IConfiguration configuration)

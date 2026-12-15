@@ -8,8 +8,7 @@ namespace Manager.ServiceManager.TwoGis;
 public interface ITwoGisLinkResolver
 {
     /// <summary>
-    /// Ссылка 2ГИС (полная или короткая go.2gis.com) или координаты «широта, долгота» → точка.
-    /// Бросает TwoGisException с понятным сообщением, если ссылка не подходит
+    /// Ссылка 2ГИС (полная или go.2gis.com) или «широта, долгота» → точка; не подошла — TwoGisException
     /// </summary>
     Task<GeoPoint> ResolveAsync(string link, CancellationToken cancellationToken = default);
 }

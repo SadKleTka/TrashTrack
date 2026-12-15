@@ -50,6 +50,9 @@ public class ReportService : IReportService
         _options = options.Value;
     }
 
+    /// <summary>
+    /// Проверить фото по порядку и отметить площадку на карте или отказать с причиной
+    /// </summary>
     public async Task<DataExecuteResult<ReportResult>> Submit(ReportSubmission submission, CancellationToken cancellationToken = default)
     {
         var result = new ReportResult();
@@ -229,6 +232,9 @@ public class ReportService : IReportService
         return (place, null);
     }
 
+    /// <summary>
+    /// Прочитать EXIF; не картинка — отказ с кодом 415
+    /// </summary>
     private PhotoMetadata ReadMetadata(byte[] photo)
     {
         try
@@ -241,6 +247,9 @@ public class ReportService : IReportService
         }
     }
 
+    /// <summary>
+    /// Прогнать фото через ИИ; модель не ответила — отказ
+    /// </summary>
     private async Task<AnalysisResult> CheckAi(byte[] photo, CancellationToken cancellationToken)
     {
         using var stream = new MemoryStream(photo, writable: false);
@@ -286,6 +295,9 @@ public class ReportService : IReportService
             .FirstOrDefault();
     }
 
+    /// <summary>
+    /// Точка внутри прямоугольника Бишкека из настроек (не задан — пропускаем)
+    /// </summary>
     private bool InsideCity(GeoPoint point)
     {
         if (_options.CitySouthWest.Length < 2 || _options.CityNorthEast.Length < 2)
@@ -294,15 +306,31 @@ public class ReportService : IReportService
                point.Latitude >= _options.CitySouthWest[1] && point.Latitude <= _options.CityNorthEast[1];
     }
 
+    /// <summary>
+    /// Пройденная проверка
+    /// </summary>
     private static ReportCheck Passed(string name, string detail) => new(name, CheckState.Passed, detail);
+
+    /// <summary>
+    /// Справочная строка, на решение не влияет
+    /// </summary>
     private static ReportCheck Info(string name, string detail) => new(name, CheckState.Info, detail);
 
+    /// <summary>
+    /// Расстояние текстом: «350 м» или «1.2 км»
+    /// </summary>
     private static string FormatDistance(double meters) =>
         meters >= 1000 ? $"{meters / 1000:0.#} км" : $"{meters:0} м";
 
+    /// <summary>
+    /// Сколько прошло времени текстом: минуты, часы или дни
+    /// </summary>
     private static string FormatAge(TimeSpan age) =>
         age.TotalDays >= 1 ? $"{age.TotalDays:0} дн." : age.TotalHours >= 1 ? $"{age.TotalHours:0} ч" : $"{Math.Max(1, age.TotalMinutes):0} мин";
 
+    /// <summary>
+    /// Обрезать текст до 500 символов под колонку в БД
+    /// </summary>
     private static string Truncate(string text) => text.Length > 500 ? text[..500] : text;
 
     /// <summary>
