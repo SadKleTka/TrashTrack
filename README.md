@@ -1,23 +1,24 @@
 # TrashTrack
 
-Хакатон-проект для Бишкека: жители и городские камеры фотографируют контейнерные площадки, нейросеть (YOLO) оценивает заполненность, а водитель мусоровоза Тазалыка видит полные баки на карте 2ГИС и маршрут объезда до полигона.
+Хакатон-проект для Бишкека: жители и городские камеры фотографируют контейнерные площадки, нейросеть (YOLO11s) оценивает заполненность, а водитель мусоровоза Тазалыка видит полные баки на карте 2ГИС, график подворового вывоза в этом месте и маршрут объезда до полигона ТБО.
 
 ## Стек
 
-ASP.NET Core MVC (.NET 10), PostgreSQL + EF Core, JWT, YOLO11 → ONNX → OnnxRuntime, ImageSharp, 2ГИС MapGL + Routing API + Places API.
+ASP.NET Core MVC (.NET 10), PostgreSQL (Neon) + EF Core, JWT + BCrypt, YOLO11s → ONNX → OnnxRuntime, ImageSharp, 2ГИС MapGL + Routing API + Places API (поиск и обратный геокодер).
 
 ## Структура
 
 | Папка | Что внутри |
 |---|---|
-| `Enum/Enums` | Перечисления |
-| `DomainModel/Models` | `Entity/` (User, Bin, BinReport), `Model/` (запросы/ответы), `DefaultModels/` |
-| `DataManager/DataContract` | `AppDbContext`, миграции, подключение к PostgreSQL |
+| `Enum/Enums` | Перечисления: статус заполненности, роль сотрудника, источник фото, итог проверки |
+| `DomainModel/Models` | `Entity/` (User, Bin, BinReport), `Model/` (запросы и ответы: Analysis, Auth, Bins, Geo, Photo, Report, Route, Schedule), `DefaultModels/` (`ExecuteResult`, `DataExecuteResult<T>`) |
+| `DataManager/DataContract` | `AppDbContext`, `Migrations/` (применяются сами при старте сайта) |
 | `Security/Authentication` | JWT: настройки, генератор токена, `AddAuthenticationModule` |
-| `Manager/ServiceManager` | `Ai/` YOLO, `Photo/` EXIF и хранение фото, `TwoGis/` ссылки, поиск и маршруты 2ГИС, `Routing/` оптимизатор объезда, `Geo/` расстояния |
-| `Service/Common` | Бизнес-сервисы: `Analysis`, `Auth`, `Report`, `Bins`, `Route`; регистрация — `AddTheSystem` |
-| `TrashTrack.Mvc` | Сайт: Areas (страницы), API-контроллеры `api/[controller]` |
+| `Manager/ServiceManager` | `Ai/` YOLO и чтение картинок, `Photo/` EXIF и хранение фото, `TwoGis/` ссылки, поиск, район точки и маршруты 2ГИС, `Routing/` оптимизатор объезда, `Schedule/` график подворового вывоза Тазалыка, `Geo/` расстояния |
+| `Service/Common` | Бизнес-сервисы: `Analysis`, `Auth`, `Report`, `Bins`, `Route`, `Schedule`; регистрация — `AddTheSystem` |
+| `TrashTrack.Mvc` | Сайт: Areas (страницы), API-контроллеры `api/[controller]`, модель `AiModels/bins.onnx` |
 | `Training` | Ноутбук Colab для обучения YOLO |
+| `nuget-local`, `tools` | Пакеты ИИ для машин без nuget.org и скрипт их переноса |
 
 ## Страницы
 
@@ -25,9 +26,24 @@ ASP.NET Core MVC (.NET 10), PostgreSQL + EF Core, JWT, YOLO11 → ONNX → OnnxR
 |---|---|---|
 | `/Report/Home/Index` | жители | **Камера**: фото прямо сейчас, место — геолокация телефона. **Загрузка**: готовое фото + ссылка 2ГИС, геометка фото сверяется с местом |
 | `/CityCamera/Home/Index` | демо | Телефон изображает муниципальную камеру: кадр в ИИ каждые 2–8 с, бак заполнился → отчёт в Тазалык сам |
-| `/Map/Home/Index` | сотрудники Тазалыка | Полные баки каплями на карте, маршрут до бака, объезд всех полных до полигона ТБО, «Вывезено» |
+| `/Map/Home/Index` | сотрудники Тазалыка | Полные баки каплями на карте; у каждой площадки график вывоза и пометка «сегодня по графику» / «вне графика»; маршрут до бака, объезд всех полных до полигона ТБО, «Вывезено» |
 | `/AuthLogin/Home/Index`, `/AuthRegister/Home/Index` | сотрудники | Вход и регистрация по коду сотрудника |
 | `/Analysis/Home/Index` | все | ИИ-анализ любого фото с рамками |
+
+## API
+
+| Метод | Доступ | Что делает |
+|---|---|---|
+| `POST /api/Analysis`, `GET /api/Analysis/status` | все | ИИ-анализ фото; состояние модели и её классов |
+| `POST /api/Report/camera` | все | Фото с камеры + `latitude`, `longitude`, `accuracy` (`cityCamera=true` — муниципальная камера) |
+| `POST /api/Report/upload` | все | Готовое фото + `twoGisLink` (ссылка 2ГИС или «широта, долгота») |
+| `POST /api/Auth/register`, `POST /api/Auth/login`, `GET /api/Auth/me` | все / сотрудник | Регистрация по коду, вход (в `message` — JWT), кто вошёл |
+| `GET /api/Bin`, `POST /api/Bin/{id}/collected` | сотрудник | Площадки с графиком вывоза; отметка «вывезено» |
+| `GET /api/Route/to/{binId}`, `GET /api/Route/optimal` | сотрудник | Маршрут до площадки; объезд всех полных до полигона |
+| `GET /api/Schedule?latitude=&longitude=` | сотрудник | Дни подворового вывоза Тазалыка в этом месте |
+| `GET /api/Map/config` | все | Ключ MapGL, центр и границы карты |
+
+Swagger со всеми методами: `/swagger`.
 
 ## Как фото попадает на карту
 
@@ -37,14 +53,28 @@ ASP.NET Core MVC (.NET 10), PostgreSQL + EF Core, JWT, YOLO11 → ONNX → OnnxR
 4. ИИ видит контейнер для мусоровоза или кучу мусора. Урны (класс `urn`) отклоняются: их выносят руками.
 5. Справочно: есть ли рядом мусорные контейнеры в 2ГИС.
 6. Фото ближе `MergeRadiusMeters` (30 м) к известной площадке обновляет её, иначе появляется новая.
+7. Справочно: район и жилмассив площадки по 2ГИС, дни вывоза по графику и когда площадку последний раз отмечали вывезенной.
 
-Маршрут объезда: порядок считает `RouteOptimizer` (жадный старт + 2-opt, переполненные баки раньше), линию по дорогам строит Routing API 2ГИС отрезками. Старт — геолокация водителя или автобаза Тазалыка (`Routing:Depot`), финиш — полигон ТБО (`Routing:Landfill`).
+## График подворового вывоза
+
+Дни вывоза по районам и жилмассивам — из поста мэрии [«Новый график подворового вывоза ТБО»](https://www.bishkek.gov.kg/ru/post/28342) (04.12.2023), переписанного в `Manager/ServiceManager/Schedule/tazalyk-schedule.json`. Файл правится без кода: изменился график — поправили JSON и перезапустили сайт.
+
+Место ищется так: обратный геокодер 2ГИС даёт район, жилмассив и улицу площадки (сохраняются в БД) → в графике района ищется жилмассив или улица с тем же названием → дни вывоза. Если бак полный, а по графику машина сегодня сюда не едет, площадка помечается «вне графика» и считается срочной для объезда.
+
+## Маршрут мусоровоза
+
+Порядок объезда считает `RouteOptimizer`: жадный старт «к ближайшему» + улучшение 2-opt. Срочные площадки (переполненные, мусор рядом, вне графика) ставятся раньше. Линию по дорогам строит Routing API 2ГИС, по отрезку на каждую пару соседних точек. Старт — геолокация водителя или автобаза Тазалыка (`Routing:Depot`), финиш — полигон ТБО (`Routing:Landfill`), за рейс не больше `Routing:MaxStops` (12) площадок. Если 2ГИС не ответил, маршрут рисуется по прямой.
+
+## ИИ
+
+`TrashTrack.Mvc/AiModels/bins.onnx` — YOLO11s, обучена 15.12.2026 на ~6 тыс. фото (Roboflow, GBS с Zenodo, фон из COCO). Классы `empty, low, half, high, full, overfull, bin, urn, garbage`; их смысл — в `appsettings.json` → `Ai:Classes`. mAP50 на проверке 0.735. Как дообучить и где модель ошибается — в `TrashTrack.Mvc/AiModels/README.md`.
 
 ## Запуск
 
 1. Скопируйте `TrashTrack.Mvc/appsettings.Local.example.json` в `appsettings.Local.json` и впишите строку подключения к PostgreSQL, ключ 2ГИС, `Jwt:Key` (случайная строка от 32 символов) и `Auth:EmployeeCode` (код, который Тазалык выдаёт сотрудникам для регистрации). Этот файл в git не попадает.
-2. Модель уже лежит в `TrashTrack.Mvc/AiModels/bins.onnx` (как дообучить — `TrashTrack.Mvc/AiModels/README.md`).
-3. `dotnet run --project TrashTrack.Mvc` → http://localhost:5013. Таблицы БД создаются сами при старте (миграции EF).
+2. `dotnet run --project TrashTrack.Mvc` → http://localhost:5013. Таблицы БД создаются сами при старте (миграции EF).
+
+Если `dotnet ef` пишет «You must install .NET», а .NET установлен в папку пользователя (`~/.dotnet`), один раз задайте `DOTNET_ROOT` на эту папку и откройте новый терминал.
 
 ### Камера с телефона
 
@@ -66,5 +96,3 @@ git add -A && git commit -m "Локальные NuGet-пакеты для ИИ" 
 ```
 
 Скрипт копирует пакеты со всеми зависимостями в `nuget-local/` и пишет `nuget.config`, который берёт их оттуда. Пакеты больше 95 МБ (OnnxRuntime) обрезаются: остаются нативные библиотеки только для Windows, macOS и Linux, подпись снимается — так файл влезает в GitHub без Git LFS. Если даже после обрезки файл больше 95 МБ, скрипт попросит поставить Git LFS. На другой машине достаточно `git pull` и Restore.
-
-Swagger: `/swagger`.

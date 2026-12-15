@@ -1,10 +1,10 @@
 # TrashTrack — правила для Claude
 
-Хакатон-проект для Бишкека: жители и городские камеры фотографируют контейнерные площадки, YOLO оценивает заполненность, водитель мусоровоза Тазалыка (только сотрудники, вход по JWT) видит полные баки на карте 2ГИС и маршрут объезда до полигона. Общаемся, пишем комментарии, UI и сообщения коммитов **на русском**.
+Хакатон-проект для Бишкека: жители и городские камеры фотографируют контейнерные площадки, YOLO оценивает заполненность, водитель мусоровоза Тазалыка (только сотрудники, вход по JWT) видит полные баки на карте 2ГИС, график подворового вывоза в этом месте и маршрут объезда до полигона. Что умеет сайт, страницы и API — в `README.md`. Общаемся, пишем комментарии, UI и сообщения коммитов **на русском**.
 
 ## Стек и запуск
 
-- ASP.NET Core MVC, .NET 10, PostgreSQL + EF Core (Npgsql), JWT + BCrypt, YOLO11 → ONNX → OnnxRuntime, ImageSharp, 2ГИС MapGL + Routing API + Places API.
+- ASP.NET Core MVC, .NET 10, PostgreSQL + EF Core (Npgsql), JWT + BCrypt, YOLO11 → ONNX → OnnxRuntime, ImageSharp, 2ГИС MapGL + Routing API + Places API (поиск и обратный геокодер — район и жилмассив точки).
 - `dotnet build TrashTrack.sln`, `dotnet run --project TrashTrack.Mvc` → http://localhost:5013 (Swagger: `/swagger`).
 - Камера и геолокация в браузере работают только по https: для телефона — `cloudflared tunnel --url http://localhost:5013`.
 
@@ -13,18 +13,19 @@
 | Папка | Что кладём |
 |---|---|
 | `Enum/Enums` | Перечисления |
-| `DomainModel/Models` | `Entity/` — сущности БД, `Model/` — модели запросов/ответов, `DefaultModels/ExecuteResult` |
+| `DomainModel/Models` | `Entity/` — сущности БД, `Model/<Раздел>/` — модели запросов/ответов, `DefaultModels/` — `ExecuteResult` и `DataExecuteResult<T>` (результат с данными) |
 | `DataManager/DataContract` | `AppDbContext`, `AddDataBase`, `Migrations/` (применяются при старте сайта) |
 | `Security/Authentication` | JWT (как в Мафии): `JwtOptions`, `JwtTokenGenerator`, `AddAuthenticationModule` |
-| `Manager/ServiceManager` | Отдельные процессы: нейросеть (`Ai/`), EXIF и хранение фото (`Photo/`), 2ГИС (`TwoGis/`: ссылки, поиск, маршруты), оптимизатор объезда (`Routing/`), график подворового вывоза Тазалыка из поста мэрии (`Schedule/tazalyk-schedule.json`, правится без кода), `Geo/`. Регистрация — `AddManager` |
-| `Service/Common` | Тонкие бизнес-сервисы: вызывают менеджеры и возвращают `ExecuteResult`. Регистрация — `AddTheSystem` |
+| `Manager/ServiceManager` | Отдельные процессы: нейросеть и чтение картинок (`Ai/`, ошибки ImageSharp → `InvalidImageException` в `ImageLoader`), EXIF и хранение фото (`Photo/`), 2ГИС (`TwoGis/`: ссылки, поиск, район точки, маршруты), оптимизатор объезда (`Routing/`), график подворового вывоза Тазалыка из поста мэрии (`Schedule/tazalyk-schedule.json`, правится без кода), `Geo/`. Регистрация — `AddManager` |
+| `Service/Common` | Тонкие бизнес-сервисы `Analysis`, `Auth`, `Report`, `Bins`, `Route`, `Schedule`: вызывают менеджеры и возвращают `ExecuteResult`. Регистрация — `AddTheSystem` |
 | `TrashTrack.Mvc` | Страницы в `Areas/<Раздел>/` (`HomeController` + `Views/Home/Index.cshtml`, `Layout = null`), API-контроллеры `api/[controller]` |
 
 Правила:
 - **Тяжёлая логика и сторонние библиотеки — только в Manager, за интерфейсом.** Service не ссылается на OnnxRuntime/ImageSharp и подобное; ошибки библиотек Manager переводит в свои исключения (пример: `InvalidImageException`).
-- API-контроллеры наследуют `TrashTrackController` и отвечают через `JsonContent(...)` (camelCase, enum строками) в форме `{ state, message, ... }`.
+- API-контроллеры наследуют `TrashTrackController` и отвечают через `JsonContent(...)` (camelCase, enum строками) в форме `{ state, message, ... }`. Присланное фото проверяет `CheckPhoto(...)` оттуда же (до 10 МБ, jpg/png/webp/bmp).
+- Схема БД меняется только миграцией: `dotnet ef migrations add <Имя> --project DataManager/DataContract --startup-project TrashTrack.Mvc` (перед этим остановить запущенный сайт — он держит dll). Применяется сама при старте.
 - Страницы вызывают API кнопками через `TT.api(...)` из `wwwroot/js/common.js` (сам подставляет JWT из localStorage `tt_jwt`). Шапка — общая `Areas/_Header.cshtml`, активный пункт — `ViewData["Nav"]`.
-- Страницы и API только для сотрудников: `[Authorize]` на контроллере + `TT.requireAuth()` на странице. Регистрация — по коду `Auth:EmployeeCode`.
+- Страницы и API только для сотрудников: `[Authorize]` на контроллере + `TT.requireAuth()` на странице. Регистрация — по коду `Auth:EmployeeCode`. Без входа открыты только `Report`, `Analysis`, `Auth` (вход и регистрация) и `Map/config`.
 - Не называть папку `Bin` (на Windows совпадает с выходной `bin/` и выпадает из сборки и git) — пишем `Bins`. Папку контроллера не называть `Route` (конфликт с `[Route]`) — `Routes`.
 
 ## Секреты
