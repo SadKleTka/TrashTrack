@@ -1,54 +1,126 @@
 @{
-    ViewData["Title"] = "TrashTrack — карта мусоровоза";
+    ViewData["Title"] = "TrashTrack — карта Тазалыка";
     ViewData["Nav"] = "map";
     Layout = null;
 }
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewData["Title"]</title>
-    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
-    <script>
-        // Карта только для сотрудников: без токена сразу на вход, не дожидаясь загрузки карты
-        if (!localStorage.getItem('tt_jwt')) location.replace('/AuthLogin/Home/Index?return=' + encodeURIComponent(location.pathname));
-    </script>
+    <partial name="~/Areas/_Head.cshtml" />
     <script src="https://mapgl.2gis.com/api/js/v1"></script>
 </head>
-<body class="map-body">
+<body class="map-page">
 <partial name="~/Areas/_Header.cshtml" />
 
-<main class="map-wrap">
-    <div id="map" class="map"></div>
-    <div class="map-message" id="map-message" hidden></div>
-
-    <aside class="map-panel" id="panel">
-        <div class="panel-head">
-            <div>
-                <b id="user-name">Сотрудник</b>
-                <small id="user-role"></small>
-            </div>
-            <button class="btn btn-ghost btn-small" id="logout" type="button">Выйти</button>
+@* Без входа — экран-замок; карта и её API только для сотрудников *@
+<main class="map-locked" id="locked" hidden>
+    <div class="card lock-card">
+        <div class="lock-circle"><svg class="ic"><use href="/images/icons.svg#i-lock"/></svg></div>
+        <h2>Для доступа к карте необходимо войти в систему</h2>
+        <a class="btn btn-lg" href="/AuthLogin/Home/Index?return=%2FMap%2FHome%2FIndex">Войти</a>
+        <a class="btn btn-lg btn-outline" href="/AuthRegister/Home/Index">Зарегистрироваться</a>
+        <div class="notice" style="margin-top:6px;text-align:left">
+            <svg class="ic"><use href="/images/icons.svg#i-info"/></svg>
+            <span>Только для сотрудников Тазалыка: водителей мусоровозов и диспетчеров.</span>
         </div>
-
-        <div class="panel-stats" id="stats">Загружаем площадки…</div>
-
-        <div class="row">
-            <button class="btn" id="route-all" type="button">🚛 Маршрут по всем полным</button>
-            <button class="btn btn-ghost" id="route-clear" type="button" hidden>Убрать маршрут</button>
-        </div>
-        <label class="check-line"><input type="checkbox" id="show-all"> Показывать и неполные баки</label>
-
-        <div class="route-info" id="route-info" hidden></div>
-        <div class="bin-card" id="bin-card" hidden></div>
-
-        <h3>Ждут мусоровоз</h3>
-        <ol class="bin-list" id="bin-list"></ol>
-    </aside>
+    </div>
 </main>
 
+<main class="map-layout no-detail" id="layout" hidden>
+    <aside class="card side">
+        <div>
+            <h1>Карта Тазалыка</h1>
+            <p class="page-sub">Контейнерные площадки, их заполненность и график вывоза.</p>
+        </div>
+
+        <label class="input">
+            <svg class="ic"><use href="/images/icons.svg#i-search"/></svg>
+            <input id="search" placeholder="Поиск по району, жилмассиву или №" autocomplete="off">
+        </label>
+
+        <hr>
+
+        <div class="side-section">
+            <div class="side-section-head">
+                <h3><svg class="ic"><use href="/images/icons.svg#i-filter"/></svg>Фильтры</h3>
+                <button class="link-btn" type="button" id="reset">Сбросить</button>
+            </div>
+            <label class="field"><span>Район</span>
+                <span class="input plain">
+                    <select id="f-district"><option value="">Все районы</option></select>
+                    <svg class="ic chev"><use href="/images/icons.svg#i-chevron-down"/></svg>
+                </span>
+            </label>
+        </div>
+
+        <div class="side-section">
+            <div class="side-section-head"><h3><svg class="ic"><use href="/images/icons.svg#i-layers"/></svg>Статус заполненности</h3></div>
+            <label class="checkline"><input type="checkbox" id="f-overflow" checked><span class="legend-dot" style="background:#dc2626"></span>Переполнен</label>
+            <label class="checkline"><input type="checkbox" id="f-full" checked><span class="legend-dot" style="background:#e0a106"></span>Полный (70–94%)</label>
+            <label class="checkline"><input type="checkbox" id="f-normal"><span class="legend-dot" style="background:#16a34a"></span>Норма (&lt; 70%)</label>
+        </div>
+
+        <div class="side-section">
+            <div class="side-section-head"><h3><svg class="ic"><use href="/images/icons.svg#i-truck"/></svg>Статус вывоза</h3></div>
+            <span class="input plain">
+                <select id="f-pickup">
+                    <option value="">Все статусы</option>
+                    <option value="pickup">Ждут вывоза</option>
+                    <option value="off">Вне графика (срочно)</option>
+                    <option value="today">Сегодня по графику</option>
+                    <option value="collected">Вывезено</option>
+                </select>
+                <svg class="ic chev"><use href="/images/icons.svg#i-chevron-down"/></svg>
+            </span>
+        </div>
+
+        <hr>
+
+        <button class="btn btn-lg btn-block" type="button" id="route-all"><svg class="ic"><use href="/images/icons.svg#i-route"/></svg>Построить маршрут</button>
+        <button class="btn btn-ghost btn-block" type="button" id="route-clear" hidden>Убрать маршрут</button>
+        <div class="route-info" id="route-info" hidden></div>
+
+        <div class="side-section">
+            <div class="side-section-head"><h3 id="list-title">Ждут мусоровоз</h3></div>
+            <ol class="pickup-list" id="bin-list"></ol>
+        </div>
+    </aside>
+
+    <section class="map-center">
+        <div id="map" class="map"></div>
+
+        <div class="map-stats">
+            <div class="map-stat"><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-trash"/></svg></span><div><b id="s-total">0</b><small>Площадок</small></div></div>
+            <div class="map-stat"><span class="badge-icon red"><svg class="ic"><use href="/images/icons.svg#i-alert"/></svg></span><div><b id="s-overflow">0</b><small>Переполнено</small></div></div>
+            <div class="map-stat"><span class="badge-icon amber"><svg class="ic"><use href="/images/icons.svg#i-clock"/></svg></span><div><b id="s-full">0</b><small>Полных</small></div></div>
+            <div class="map-stat"><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-check-circle"/></svg></span><div><b id="s-normal">0</b><small>В норме</small></div></div>
+        </div>
+
+        <div class="map-controls">
+            <div class="group">
+                <button type="button" id="zoom-in" aria-label="Приблизить"><svg class="ic"><use href="/images/icons.svg#i-plus"/></svg></button>
+                <button type="button" id="zoom-out" aria-label="Отдалить"><svg class="ic"><use href="/images/icons.svg#i-minus"/></svg></button>
+            </div>
+            <button class="single" type="button" id="locate-me" aria-label="Где я"><svg class="ic"><use href="/images/icons.svg#i-navigation"/></svg></button>
+        </div>
+
+        <div class="map-legend">
+            <div><span class="legend-dot" style="background:#16a34a"></span><span><b>Норма</b><small>&lt; 70%</small></span></div>
+            <div><span class="legend-dot" style="background:#e0a106"></span><span><b>Полный</b><small>70–94%</small></span></div>
+            <div><span class="legend-dot" style="background:#dc2626"></span><span><b>Переполнен</b><small>≥ 95% или мусор рядом</small></span></div>
+            <div><span class="route-line"></span><span><b>Маршрут</b></span></div>
+        </div>
+
+        <div class="card map-message" id="map-message" hidden></div>
+    </section>
+
+    <aside class="card side detail" id="detail" hidden></aside>
+</main>
+
+<script>
+    // Без токена показываем замок, с токеном — карту (до загрузки скриптов, чтобы не мигало)
+    document.getElementById(localStorage.getItem('tt_jwt') ? 'layout' : 'locked').hidden = false;
+</script>
 <script src="~/js/common.js" asp-append-version="true"></script>
 <script src="~/js/map.js" asp-append-version="true"></script>
 </body>

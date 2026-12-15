@@ -1,77 +1,121 @@
 @{
-    ViewData["Title"] = "TrashTrack — сообщить о полном баке";
+    ViewData["Title"] = "TrashTrack — сообщить о заполненном баке";
     ViewData["Nav"] = "report";
     Layout = null;
 }
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewData["Title"]</title>
-    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+    <partial name="~/Areas/_Head.cshtml" />
 </head>
 <body>
 <partial name="~/Areas/_Header.cshtml" />
 
 <main class="page">
-    <section class="hero">
-        <h1>Сообщить о полном баке</h1>
-        <p>Сфотографируйте контейнерную площадку — ИИ оценит заполненность, а мусоровоз Тазалыка увидит её на карте.
-            Урны, которые выносят руками, не нужны: только контейнеры для мусоровоза.</p>
-    </section>
-
-    <div class="tabs" role="tablist">
-        <button class="tab active" type="button" data-tab="camera">📷 Сфотографировать сейчас</button>
-        <button class="tab" type="button" data-tab="upload">🖼 Загрузить фото + 2ГИС</button>
+    <div class="page-head">
+        <div class="title-bar">
+            <div class="page-title">
+                <a class="back-link" href="/MainMenu/Home/Index" aria-label="Назад"><svg class="ic"><use href="/images/icons.svg#i-arrow-left"/></svg></a>
+                <h1>Сообщить о заполненном баке</h1>
+            </div>
+            <p class="page-sub">Сфотографируйте контейнерную площадку, укажите место — ИИ оценит заполненность и отправит информацию в Тазалык.</p>
+        </div>
     </div>
 
-    <div class="analysis-grid">
-        <section class="panel" id="tab-camera">
-            <h2>Камера</h2>
-            <p class="muted">Место бака — ваша геолокация в момент съёмки. Встаньте рядом с площадкой.</p>
-            <div class="camera-box">
-                <video id="video" playsinline muted></video>
-                <img id="shot" alt="" hidden>
-                <div class="camera-placeholder" id="camera-placeholder">Камера выключена</div>
-            </div>
-            <div class="status-line" id="geo-status">Геолокация: ещё не определена</div>
-            <div class="status-line" id="schedule-status" hidden></div>
-            <div class="row">
-                <button class="btn" id="camera-start" type="button">Включить камеру</button>
-                <button class="btn" id="camera-shoot" type="button" hidden>Сфотографировать</button>
-                <button class="btn" id="camera-send" type="button" hidden>Отправить</button>
-                <button class="btn btn-ghost" id="camera-retake" type="button" hidden>Переснять</button>
-            </div>
-        </section>
+    <div class="grid-2">
+        <div class="stack">
+            <form class="card form" id="report-form" novalidate>
+                <div>
+                    <div class="step-title"><span class="step-num">1</span>Загрузите фотографию</div>
+                    <div class="dropzone" id="dropzone">
+                        <div id="drop-empty" style="display:contents">
+                            <span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-image-plus"/></svg></span>
+                            <b>Перетащите фото сюда</b>
+                            <span class="or">или</span>
+                            <div class="btn-row">
+                                <button class="btn" type="button" id="pick-file"><svg class="ic"><use href="/images/icons.svg#i-upload"/></svg>Выбрать фото</button>
+                                <button class="btn btn-outline" type="button" id="open-camera"><svg class="ic"><use href="/images/icons.svg#i-camera"/></svg>Снять камерой</button>
+                            </div>
+                            <span class="formats">JPG, PNG, WEBP • до 10 МБ</span>
+                        </div>
+                        <div class="media" id="media" hidden>
+                            <video id="video" playsinline muted hidden></video>
+                            <img id="shot" alt="Выбранное фото" hidden>
+                            <span class="chip chip-dark media-tag" id="media-tag"></span>
+                            <div class="media-actions">
+                                <button class="btn" type="button" id="camera-shoot" hidden><svg class="ic"><use href="/images/icons.svg#i-camera"/></svg>Сфотографировать</button>
+                                <button class="btn btn-ghost" type="button" id="media-reset"><svg class="ic"><use href="/images/icons.svg#i-refresh"/></svg>Другое фото</button>
+                            </div>
+                        </div>
+                        <input type="file" id="file-input" accept="image/*" hidden>
+                    </div>
+                </div>
 
-        <section class="panel" id="tab-upload" hidden>
-            <h2>Готовое фото</h2>
-            <p class="muted">Нужен <b>оригинал</b> фото с геометкой (мессенджеры её стирают) не старше 48 часов.
-                Мы сверим геометку с местом из ссылки — фото должно быть сделано рядом.</p>
-            <form class="form" id="upload-form">
-                <label class="dropzone" id="upload-drop">
-                    <input type="file" id="upload-photo" accept="image/*" hidden>
-                    <span id="upload-text">Нажмите, чтобы выбрать фото</span>
-                </label>
-                <label>Ссылка на место в 2ГИС
-                    <input id="upload-link" placeholder="https://2gis.kg/bishkek/geo/74.6036,42.8746" required>
-                    <small>В 2ГИС нажмите на место, где стоят баки → «Поделиться» → «Скопировать ссылку». Подойдут и координаты «42.8746, 74.6036».</small>
-                </label>
-                <button class="btn" id="upload-send" type="submit">Отправить</button>
+                <div>
+                    <div class="step-title"><span class="step-num">2</span>Укажите место</div>
+                    <label class="field">
+                        <span class="input">
+                            <svg class="ic"><use href="/images/icons.svg#i-pin"/></svg>
+                            <input id="place" placeholder="Ссылка 2ГИС или координаты: 42.8746, 74.6036" autocomplete="off">
+                            <button class="trail soft" type="button" id="locate"><svg class="ic ic-sm"><use href="/images/icons.svg#i-locate"/></svg><span class="trail-text">Определить геолокацию</span></button>
+                        </span>
+                        <small id="place-hint">В 2ГИС нажмите на место, где стоят баки → «Поделиться» → «Скопировать ссылку». Для готового фото нужен оригинал с геометкой не старше 48 часов.</small>
+                    </label>
+                    <div class="geo-line" id="geo-line" hidden></div>
+                    <div class="geo-line" id="schedule-line" hidden></div>
+                </div>
+
+                <button class="btn btn-lg btn-block" type="submit" id="submit">
+                    <svg class="ic"><use href="/images/icons.svg#i-sparkles"/></svg>Отправить на анализ
+                </button>
             </form>
-        </section>
 
-        <section class="panel">
-            <h2>Результат</h2>
-            <div id="result-summary" class="summary" hidden></div>
-            <ul class="checks" id="checks"></ul>
-            <p class="muted" id="result-empty">Здесь появятся проверки: место, время съёмки и что увидел ИИ.</p>
-        </section>
+            <section class="card" id="result" hidden>
+                <div class="card-head"><h2><svg class="ic"><use href="/images/icons.svg#i-check-circle"/></svg>Результат проверки</h2></div>
+                <div class="result-banner" id="result-banner"></div>
+                <div id="result-fill" hidden>
+                    <div class="section-label">Заполненность контейнера</div>
+                    <div class="fill-big"><b id="result-fill-value"></b><div class="progress" id="result-fill-bar"><i></i></div></div>
+                </div>
+                <div class="section-label">Проверки</div>
+                <ul class="checks" id="checks"></ul>
+            </section>
+        </div>
+
+        <aside class="stack">
+            <div class="card preview-card">
+                <img src="~/images/art/hero.svg" alt="">
+                <div class="ai-frame"><i></i></div>
+                <span class="chip"><svg class="ic"><use href="/images/icons.svg#i-sparkles"/></svg>Анализ ИИ</span>
+                <div class="fill-chip">
+                    <span>Заполненность: <b>95%</b></span>
+                    <div class="progress red"><i style="width:95%"></i></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h2><svg class="ic"><use href="/images/icons.svg#i-info"/></svg>Как это работает?</h2></div>
+                <ul class="how-list">
+                    <li><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-camera"/></svg></span><div><b>Сделайте фото</b><span>Контейнера или всей площадки</span></div></li>
+                    <li><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-pin"/></svg></span><div><b>Укажите место</b><span>Геолокация или ссылка 2ГИС — сверим с геометкой фото</span></div></li>
+                    <li><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-sparkles"/></svg></span><div><b>ИИ-анализ</b><span>Система оценит заполненность бака</span></div></li>
+                    <li><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-send"/></svg></span><div><b>Заявка в Тазалык</b><span>Площадка появится на карте мусоровоза</span></div></li>
+                </ul>
+            </div>
+
+            <div class="card why-card">
+                <h2><svg class="ic" style="color:var(--green-700)"><use href="/images/icons.svg#i-leaf"/></svg>Почему это важно?</h2>
+                <ul>
+                    <li><svg class="ic"><use href="/images/icons.svg#i-check"/></svg>Быстрое реагирование на переполненные баки</li>
+                    <li><svg class="ic"><use href="/images/icons.svg#i-check"/></svg>Чистые дворы и улицы</li>
+                    <li><svg class="ic"><use href="/images/icons.svg#i-check"/></svg>Мусоровоз едет только туда, где нужно</li>
+                </ul>
+            </div>
+        </aside>
     </div>
 </main>
 
+<partial name="~/Areas/_Footer.cshtml" />
 <script src="~/js/common.js" asp-append-version="true"></script>
 <script src="~/js/camera.js" asp-append-version="true"></script>
 <script src="~/js/report.js" asp-append-version="true"></script>

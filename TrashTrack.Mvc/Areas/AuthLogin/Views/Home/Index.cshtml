@@ -6,32 +6,47 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewData["Title"]</title>
-    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+    <partial name="~/Areas/_Head.cshtml" />
 </head>
 <body>
 <partial name="~/Areas/_Header.cshtml" />
 
-<main class="page page-narrow">
-    <section class="hero">
-        <h1>Вход для сотрудников</h1>
-        <p>Карта мусоровоза доступна только водителям и диспетчерам Тазалыка.</p>
-    </section>
+<main class="auth-bg">
+    <div class="auth-layout">
+        <section class="auth-intro">
+            <span class="eyebrow">TrashTrack</span>
+            <h1>Вход для сотрудников</h1>
+            <p>Войдите в свой аккаунт для работы в системе Тазалык.</p>
+            <img src="~/images/art/truck-scene.svg" alt="">
+        </section>
 
-    <form class="panel form" id="login-form">
-        <label>Логин или почта
-            <input name="login" autocomplete="username" required>
-        </label>
-        <label>Пароль
-            <input name="password" type="password" autocomplete="current-password" required>
-        </label>
-        <div class="form-error" id="error" hidden></div>
-        <button class="btn" type="submit">Войти</button>
-        <p class="muted">Нет аккаунта? <a href="/AuthRegister/Home/Index">Регистрация по коду сотрудника</a></p>
-    </form>
+        <section class="auth-card">
+            <div class="auth-card-head">
+                <span class="badge-icon lg"><svg class="ic"><use href="/images/icons.svg#i-user"/></svg></span>
+                <h2>Вход для сотрудников</h2>
+                <p>Карта мусоровоза доступна только водителям и диспетчерам Тазалыка.</p>
+            </div>
+
+            <form class="form" id="login-form">
+                <label class="field"><span>Логин или почта</span>
+                    <span class="input">
+                        <svg class="ic"><use href="/images/icons.svg#i-mail"/></svg>
+                        <input name="login" autocomplete="username" placeholder="Введите логин или почту" required>
+                    </span>
+                </label>
+                <label class="field"><span>Пароль</span>
+                    <span class="input">
+                        <svg class="ic"><use href="/images/icons.svg#i-lock"/></svg>
+                        <input name="password" type="password" autocomplete="current-password" placeholder="Введите пароль" required>
+                        <button class="trail" type="button" data-toggle-password aria-label="Показать пароль"><svg class="ic"><use href="/images/icons.svg#i-eye-off"/></svg></button>
+                    </span>
+                </label>
+                <div class="form-error" id="error" hidden></div>
+                <button class="btn btn-lg btn-block" type="submit">Войти</button>
+                <p class="auth-alt">Нет аккаунта? <a href="/AuthRegister/Home/Index">Регистрация по коду сотрудника</a></p>
+            </form>
+        </section>
+    </div>
 </main>
 
 <script src="~/js/common.js" asp-append-version="true"></script>

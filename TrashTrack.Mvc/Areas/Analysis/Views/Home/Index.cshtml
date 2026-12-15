@@ -6,48 +6,102 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewData["Title"]</title>
-    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg">
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+    <partial name="~/Areas/_Head.cshtml" />
 </head>
 <body>
 <partial name="~/Areas/_Header.cshtml" />
 
 <main class="page">
-    <section class="hero">
-        <h1>ИИ-анализ фото</h1>
-        <p>Сфотографируйте контейнерную площадку — нейросеть оценит заполненность баков и найдёт мусор рядом.</p>
-    </section>
-
-    <div class="status-line" id="model-status">Проверяем модель…</div>
-
-    <div class="analysis-grid">
-        <section class="panel">
-            <h2>Фото</h2>
-            <label class="dropzone" id="dropzone">
-                <input type="file" id="photo" accept="image/*" capture="environment" hidden>
-                <span id="dropzone-text">Нажмите, чтобы сделать или выбрать фото</span>
-            </label>
-            <div class="preview" id="preview" hidden>
-                <canvas id="canvas"></canvas>
+    <div class="page-head">
+        <div>
+            <div class="page-title">
+                <a class="back-link" href="/MainMenu/Home/Index" aria-label="Назад"><svg class="ic"><use href="/images/icons.svg#i-arrow-left"/></svg></a>
+                <svg class="ic ic-lg text-green"><use href="/images/icons.svg#i-sparkles"/></svg>
+                <h1>ИИ-анализ фото</h1>
             </div>
-            <div class="row">
-                <button class="btn" id="analyze-btn" type="button" disabled>POST /api/Analysis</button>
-                <button class="btn btn-ghost" id="status-btn" type="button">GET /api/Analysis/status</button>
+            <p class="page-sub" style="max-width:520px">Загрузите фотографию контейнерной площадки — нейросеть оценит заполненность бака и найдёт мусор вокруг.</p>
+        </div>
+        <div class="stat-row">
+            <div class="stat"><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-cpu"/></svg></span>
+                <div><small>Модель</small><b>YOLO11s</b></div></div>
+            <div class="stat"><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-clock"/></svg></span>
+                <div><small>Время анализа</small><b id="stat-time">—</b></div></div>
+            <div class="stat"><span class="badge-icon"><svg class="ic"><use href="/images/icons.svg#i-layers"/></svg></span>
+                <div><small>Классов модели</small><b id="stat-classes">—</b></div></div>
+        </div>
+    </div>
+
+    <div class="notice notice-error" id="model-error" hidden style="margin-bottom:18px"></div>
+
+    <div class="grid-equal">
+        <section class="card">
+            <div class="card-head">
+                <h2>Загруженное фото</h2>
+                <span class="chip" id="loaded-chip" hidden><svg class="ic"><use href="/images/icons.svg#i-check"/></svg>Фото загружено</span>
             </div>
+            <div class="photo-box" id="photo-box">
+                <label class="empty" for="gallery-input" style="cursor:pointer">
+                    <svg class="ic"><use href="/images/icons.svg#i-image"/></svg>
+                    <b>Загрузите фото для анализа</b>
+                    <span class="muted">или перетащите его сюда</span>
+                </label>
+                <canvas id="canvas" hidden></canvas>
+                <button class="corner-btn" type="button" id="zoom" hidden aria-label="Открыть крупно"><svg class="ic"><use href="/images/icons.svg#i-maximize"/></svg></button>
+            </div>
+            <div class="btn-row" style="margin-top:16px">
+                <label class="btn btn-outline" for="camera-input"><svg class="ic"><use href="/images/icons.svg#i-camera"/></svg>Сделать фото</label>
+                <label class="btn btn-ghost" for="gallery-input"><svg class="ic"><use href="/images/icons.svg#i-image"/></svg>Выбрать из галереи</label>
+            </div>
+            <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
+            <input type="file" id="gallery-input" accept="image/*" hidden>
+            <button class="btn btn-lg btn-block" type="button" id="analyze" style="margin-top:12px" disabled>
+                <svg class="ic"><use href="/images/icons.svg#i-sparkles"/></svg>Анализировать
+            </button>
+            <p class="formats-note">Поддерживаемые форматы: JPG, PNG, WEBP, BMP • до 10 МБ</p>
         </section>
 
-        <section class="panel">
-            <h2>Результат</h2>
-            <div id="summary" class="summary" hidden></div>
-            <div id="detections" class="detections"></div>
-            <pre class="output" id="output">Выберите фото и нажмите «POST /api/Analysis».</pre>
+        <section class="card">
+            <div class="card-head">
+                <h2>Результат анализа</h2>
+                <span class="muted" id="elapsed" style="font-size:13px"></span>
+            </div>
+
+            <div class="notice" id="result-empty">
+                <svg class="ic ic-lg"><use href="/images/icons.svg#i-sparkles"/></svg>
+                <span>Мы определим заполненность бака и найдём мусор рядом. Урны, которые выносят руками, ИИ отличает от контейнеров для мусоровоза.</span>
+            </div>
+
+            <div id="result" hidden>
+                <div class="result-banner" id="banner"></div>
+
+                <div id="fill-block">
+                    <div class="section-label">Заполненность контейнера</div>
+                    <div class="fill-big"><b id="fill-value">—</b><div class="progress" id="fill-bar"><i></i></div></div>
+                </div>
+
+                <div class="section-label">Обнаруженные проблемы</div>
+                <ul class="problems" id="problems"></ul>
+
+                <div class="reco" id="reco" style="margin-top:18px"></div>
+
+                <a class="btn btn-lg btn-block btn-dark" href="/Report/Home/Index" id="report-link" style="margin-top:18px">
+                    <svg class="ic"><use href="/images/icons.svg#i-truck"/></svg>Создать заявку на вывоз
+                    <svg class="ic"><use href="/images/icons.svg#i-arrow-right"/></svg>
+                </a>
+
+                <div class="section-label">Что нашёл ИИ</div>
+                <div class="det-chips" id="detections"></div>
+
+                <details class="raw">
+                    <summary>Ответ API (JSON)</summary>
+                    <pre id="output"></pre>
+                </details>
+            </div>
         </section>
     </div>
 </main>
 
+<partial name="~/Areas/_Footer.cshtml" />
 <script src="~/js/common.js" asp-append-version="true"></script>
 <script src="~/js/analysis.js" asp-append-version="true"></script>
 </body>
