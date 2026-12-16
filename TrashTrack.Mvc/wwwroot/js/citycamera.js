@@ -125,6 +125,9 @@
         log('Камера выключена');
     });
 
+    // Кнопка прямо на окне камеры — то же, что «Включить камеру» в управлении
+    $('start-overlay').addEventListener('click', () => $('start').click());
+
     $('pause').addEventListener('click', () => {
         paused = !paused;
         $('pause').innerHTML = TT.icon(paused ? 'play' : 'pause');

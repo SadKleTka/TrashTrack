@@ -6,10 +6,10 @@ const TT = (() => {
 
     // Статусы заполненности: текст, цвет на карте и стиль плашки
     const STATUS = {
-        Overflow: { text: 'Переполнен', color: '#dc2626', chip: 'chip-red', bar: 'red' },
-        Full: { text: 'Полный', color: '#e0a106', chip: 'chip-amber', bar: 'amber' },
-        Half: { text: 'Наполовину', color: '#16a34a', chip: '', bar: '' },
-        Empty: { text: 'Пустой', color: '#16a34a', chip: '', bar: '' },
+        Overflow: { text: 'Переполнен', color: '#d63a2f', chip: 'chip-red', bar: 'red' },
+        Full: { text: 'Полный', color: '#d99a0b', chip: 'chip-amber', bar: 'amber' },
+        Half: { text: 'Наполовину', color: '#4d8b3a', chip: '', bar: '' },
+        Empty: { text: 'Пустой', color: '#4d8b3a', chip: '', bar: '' },
         Unknown: { text: 'Неизвестно', color: '#6b7280', chip: 'chip-gray', bar: '' },
     };
 
@@ -141,7 +141,7 @@ const TT = (() => {
     // Рамки ИИ поверх картинки. Рамки приходят в пикселях фото на сервере; kx, ky — во сколько раз картинка меньше
     function drawDetections(ctx, detections, kx, ky) {
         ctx.lineWidth = 3;
-        ctx.font = '700 14px Manrope, system-ui, sans-serif';
+        ctx.font = '700 14px Inter, system-ui, sans-serif';
         for (const d of detections) {
             const color = KIND_COLOR[d.kind] || KIND_COLOR.Unknown;
             const x = d.x * kx, y = d.y * ky, w = d.width * kx, h = d.height * ky;

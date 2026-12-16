@@ -1,36 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300">
   <!-- Мусоровоз у контейнерной площадки, за ними город и горы -->
-  <path d="M0 210 70 150l50 26 70-56 60 44 50-26 80 50 60-40 70 44 50-22V240H0Z" fill="#e8f4ea"/>
-  <g fill="#dcefe0">
+  <path d="M0 210 70 150l50 26 70-56 60 44 50-26 80 50 60-40 70 44 50-22V240H0Z" fill="#eef2dc"/>
+  <g fill="#e3ebc9">
     <rect x="40" y="150" width="30" height="70"/><rect x="74" y="130" width="24" height="90"/><rect x="330" y="140" width="34" height="80"/>
     <rect x="368" y="120" width="26" height="100"/><rect x="398" y="150" width="40" height="70"/><rect x="470" y="136" width="30" height="84"/>
   </g>
-  <g fill="#cfe8d4"><path d="M236 220V90h7v130Z"/><path d="M228 108h23l-5 12h-13Z"/><path d="M233 76h13l-3 16h-7Z"/><path d="M239 40v36" stroke="#cfe8d4" stroke-width="3"/></g>
-  <ellipse cx="270" cy="262" rx="250" ry="12" fill="#dcefe0"/>
-  <g fill="#7dcb8e">
+  <g fill="#d6e3b8"><path d="M236 220V90h7v130Z"/><path d="M228 108h23l-5 12h-13Z"/><path d="M233 76h13l-3 16h-7Z"/><path d="M239 40v36" stroke="#d6e3b8" stroke-width="3"/></g>
+  <ellipse cx="270" cy="262" rx="250" ry="12" fill="#e3ebc9"/>
+  <g fill="#b8d283">
     <path d="M30 256c-18-46-2-92 30-112-2 40 10 76-8 112Z"/><path d="M52 258c8-40 36-66 68-72-16 30-34 56-50 74Z"/>
     <path d="M12 255c-12-28-8-56 8-72 4 26 10 48 2 72Z"/>
     <path d="M540 256c10-36-2-70-24-88 0 32-6 60 8 88Z"/>
   </g>
-  <path d="M46 256c-4-34 6-62 24-78-2 30 2 54-6 78Z" fill="#4fae64"/>
+  <path d="M46 256c-4-34 6-62 24-78-2 30 2 54-6 78Z" fill="#8fb35c"/>
   <!-- Мусоровоз -->
-  <rect x="96" y="150" width="150" height="88" rx="6" fill="#2f9e4f"/>
-  <rect x="96" y="150" width="150" height="16" rx="6" fill="#3cb15c"/>
-  <g fill="none" stroke="#e8f6ec" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="96" y="150" width="150" height="88" rx="6" fill="#2a6443"/>
+  <rect x="96" y="150" width="150" height="16" rx="6" fill="#347652"/>
+  <g fill="none" stroke="#eef3dc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M160 214h-10l10-17M190 214h10l-10-17M166 186l8-13 8 13"/>
   </g>
   <path d="M246 172h44l26 32v34h-70Z" fill="#f4f7f5"/>
   <path d="M256 180h30l18 22h-48Z" fill="#9fd1e3"/>
   <rect x="246" y="226" width="74" height="12" rx="3" fill="#d7dfda"/>
-  <rect x="96" y="232" width="224" height="10" rx="3" fill="#1f6f37"/>
+  <rect x="96" y="232" width="224" height="10" rx="3" fill="#1a4a30"/>
   <circle cx="134" cy="246" r="16" fill="#1f2a24"/><circle cx="208" cy="246" r="16" fill="#1f2a24"/><circle cx="282" cy="246" r="16" fill="#1f2a24"/>
   <circle cx="134" cy="246" r="6" fill="#9aa59f"/><circle cx="208" cy="246" r="6" fill="#9aa59f"/><circle cx="282" cy="246" r="6" fill="#9aa59f"/>
   <!-- Навес с контейнером -->
-  <path d="M352 150h140l14 16H338Z" fill="#3a8f58"/>
-  <rect x="352" y="166" width="5" height="84" fill="#6b9c7c"/><rect x="487" y="166" width="5" height="84" fill="#6b9c7c"/>
-  <path d="M372 196h100l-9 50h-82Z" fill="#2f9e4f"/>
-  <rect x="366" y="186" width="112" height="12" rx="3" fill="#3cb15c"/>
-  <g fill="none" stroke="#e8f6ec" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M352 150h140l14 16H338Z" fill="#2f6d4a"/>
+  <rect x="352" y="166" width="5" height="84" fill="#7f9a6c"/><rect x="487" y="166" width="5" height="84" fill="#7f9a6c"/>
+  <path d="M372 196h100l-9 50h-82Z" fill="#2a6443"/>
+  <rect x="366" y="186" width="112" height="12" rx="3" fill="#347652"/>
+  <g fill="none" stroke="#eef3dc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M415 234h-8l8-13M431 234h8l-8-13M419 210l4-8 4 8"/>
   </g>
   <circle cx="390" cy="250" r="6" fill="#1f2a24"/><circle cx="454" cy="250" r="6" fill="#1f2a24"/>

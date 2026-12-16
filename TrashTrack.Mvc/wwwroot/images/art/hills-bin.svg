@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180" preserveAspectRatio="xMidYMax slice">
+  <!-- Низ мобильных экранов: фисташковые холмы, тёмно-зелёный бак, листья-контуры и волнистая полоса -->
+  <path d="M0 92c40-26 84-30 128-14 36 13 62 10 96-6 46-22 104-24 176 6v102H0Z" fill="#e3ecc8"/>
+  <path d="M0 114c52-24 98-22 142-6 34 12 70 12 108-4 52-22 104-18 150 8v68H0Z" fill="#cfe0a6"/>
+  <path d="M0 136c46-16 90-16 136-4 44 12 86 12 130-2 50-16 94-12 134 6v44H0Z" fill="#b5cf83"/>
+  <g fill="none" stroke="#5c7f45" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 150c-8-22 0-44 22-58 8 24 2 46-22 58Z"/><path d="M40 150c6-16 12-30 22-58"/>
+    <path d="M360 150c8-22 0-44-22-58-8 24-2 46 22 58Z"/><path d="M360 150c-6-16-12-30-22-58"/>
+  </g>
+  <g>
+    <path d="M166 104h68l-6 62h-56Z" fill="#1f5d3a"/>
+    <rect x="160" y="96" width="80" height="12" rx="4" fill="#2a6d47"/>
+    <rect x="190" y="89" width="20" height="8" rx="3" fill="#1f5d3a"/>
+    <path d="M186 118v38M200 118v38M214 118v38" stroke="#4f8a62" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path d="M0 160c25-8 50-8 75 0s50 8 75 0 50-8 75 0 50 8 75 0 50-8 75 0 25 8 25 8v12H0Z" fill="#dce8bd"/>
+  <path d="M0 166c25-8 50-8 75 0s50 8 75 0 50-8 75 0 50 8 75 0 50-8 75 0" fill="none" stroke="#fffdf4" stroke-width="2.5"/>
+  <path d="M0 175c25-8 50-8 75 0s50 8 75 0 50-8 75 0 50 8 75 0 50-8 75 0" fill="none" stroke="#fffdf4" stroke-width="2.5"/>
+</svg>

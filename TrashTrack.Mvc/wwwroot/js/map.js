@@ -34,7 +34,8 @@
     }
 
     function shortId(bin) {
-        return bin.id.replace(/-/g, '').slice(0, 4).toUpperCase();
+        // Последние символы: у id, созданных по времени (Guid v7), начало у всех одинаковое
+        return bin.id.replace(/-/g, '').slice(-4).toUpperCase();
     }
 
     function areaText(bin) {
@@ -289,6 +290,7 @@
 
     function closeDetail() {
         selectedId = null;
+        detailKey = null;
         $('detail').hidden = true;
         $('layout').classList.add('no-detail');
         resizeMap();
@@ -311,12 +313,24 @@
         return 'нет в графике';
     }
 
+    const isPhone = () => window.matchMedia('(max-width: 860px)').matches;
+    let detailKey = null;
+    let detailBinId = null;
+
     function renderDetail(bin) {
+        const detail = $('detail');
+        // Обновление раз в 10 секунд не должно сбрасывать прокрутку карточки, если площадка не изменилась
+        const key = JSON.stringify(bin);
+        if (!detail.hidden && detailKey === key) return;
+        detailKey = key;
+        const scrollTop = detailBinId === bin.id ? detail.scrollTop : 0;
+        detailBinId = bin.id;
+
         const status = statusOf(bin);
         const urgent = isUrgent(bin);
         const area = areaText(bin);
-        const detail = $('detail');
         detail.innerHTML = `
+            <div class="detail-handle"></div>
             <div class="detail-head">
                 <span class="badge-icon ${bin.status === 'Overflow' ? 'red' : bin.status === 'Full' ? 'amber' : ''}">${TT.icon('trash')}</span>
                 <h2>Площадка №${shortId(bin)}</h2>
@@ -345,13 +359,29 @@
             </div>
             ${bin.schedule ? `<p class="hint">📅 ${TT.esc(bin.schedule.text)}</p>` : ''}
             <p class="hint">${TT.esc(bin.summary)}</p>
-            <button class="btn btn-lg btn-block" type="button" id="detail-route">${TT.icon('navigation')}Построить маршрут</button>
-            <button class="btn btn-lg btn-block btn-outline" type="button" id="detail-collected">${TT.icon('check')}Подтвердить вывоз</button>`;
+            <div class="detail-actions">
+                <button class="btn btn-lg btn-block" type="button" id="detail-route">${TT.icon('navigation')}Маршрут сюда</button>
+                <button class="btn btn-lg btn-block btn-outline" type="button" id="detail-collected">${TT.icon('check')}Вывезено</button>
+            </div>`;
+        // Фото могло пропасть с диска — вместо битой картинки показываем заглушку
+        const photo = detail.querySelector('.detail-photo img');
+        if (photo) photo.addEventListener('error', () => {
+            photo.parentElement.innerHTML = '<div class="no-photo">Фото недоступно</div>';
+        });
+        const wasHidden = detail.hidden;
         detail.hidden = false;
+        detail.scrollTop = wasHidden ? 0 : scrollTop;
         $('layout').classList.remove('no-detail');
-        resizeMap();
+        if (wasHidden) resizeMap();
         $('detail-close').addEventListener('click', closeDetail);
-        $('detail-route').addEventListener('click', () => routeTo(bin));
+        $('detail-route').addEventListener('click', async () => {
+            await routeTo(bin);
+            // На телефоне шторка закрывает карту — убираем её, чтобы был виден маршрут
+            if (isPhone()) {
+                closeDetail();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
         $('detail-collected').addEventListener('click', () => collected(bin));
     }
 
@@ -421,6 +451,8 @@
             (route.stops.length > 1 ? `<span>Остановок: ${route.stops.length}${route.finish ? ' → полигон ТБО' : ''}</span>` : '') +
             `<small>${TT.esc(message)}${me ? '' : ' · старт от автобазы (нет геолокации)'}</small>`;
         $('route-clear').hidden = false;
+        // На телефоне панель с длиной маршрута ниже карты — дублируем коротко
+        if (isPhone()) TT.toast(`Маршрут: ${km} км · ~${minutes} мин`, 'ok');
     }
 
     async function routeTo(bin) {
@@ -449,6 +481,8 @@
             $('list-title').textContent = `Порядок объезда (${routeOrder.length})`;
             $('bin-list').innerHTML = routeOrder.map((b, i) => binRow(b, i)).join('');
             bindList();
+            // На телефоне кнопка ниже карты — поднимаемся к карте, чтобы был виден маршрут
+            if (isPhone()) window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (e) {
             TT.toast('Маршрут не построен: ' + e.message, 'error');
         } finally {

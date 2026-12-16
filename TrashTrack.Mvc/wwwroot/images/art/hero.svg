@@ -1,27 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
   <!-- Главная: переполненный контейнер на улице Бишкека, горы и телебашня -->
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9eefb"/><stop offset="1" stop-color="#f1f8f2"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f0d6"/><stop offset="1" stop-color="#f8f6ec"/></linearGradient>
   </defs>
   <rect width="640" height="480" fill="url(#sky)"/>
-  <path d="M0 250 90 170l60 30 90-80 80 60 70-40 100 70 70-50 80 60V480H0Z" fill="#c9dfe9"/>
+  <path d="M0 250 90 170l60 30 90-80 80 60 70-40 100 70 70-50 80 60V480H0Z" fill="#cddcae"/>
   <path d="M240 120l20 18 14-8 18 18-52-12ZM490 140l18 16 12-6 16 16-46-10Z" fill="#f7fbff"/>
-  <g fill="#dcebd9">
+  <g fill="#e2e9cc">
     <rect x="410" y="190" width="70" height="140"/><rect x="486" y="160" width="60" height="170"/><rect x="552" y="200" width="70" height="130"/>
   </g>
-  <g fill="#cfe3d1">
+  <g fill="#d5e0b9">
     <rect x="420" y="205" width="12" height="10"/><rect x="440" y="205" width="12" height="10"/><rect x="460" y="205" width="12" height="10"/>
     <rect x="420" y="230" width="12" height="10"/><rect x="440" y="230" width="12" height="10"/><rect x="460" y="230" width="12" height="10"/>
     <rect x="498" y="180" width="12" height="10"/><rect x="520" y="180" width="12" height="10"/><rect x="498" y="205" width="12" height="10"/><rect x="520" y="205" width="12" height="10"/>
   </g>
-  <g fill="#b9d3c0"><path d="M592 330V120h8v210Z"/><path d="M584 150h24l-5 12h-14Z"/><path d="M589 104h14l-3 18h-8Z"/><path d="M596 60v44" stroke="#b9d3c0" stroke-width="4"/></g>
-  <path d="M0 330h640v150H0Z" fill="#d6dcd8"/>
-  <path d="M0 330h640v14H0Z" fill="#c2cac5"/>
-  <path d="M300 360h340v120H300Z" fill="#9ea7a2"/>
+  <g fill="#c4d4a2"><path d="M592 330V120h8v210Z"/><path d="M584 150h24l-5 12h-14Z"/><path d="M589 104h14l-3 18h-8Z"/><path d="M596 60v44" stroke="#c4d4a2" stroke-width="4"/></g>
+  <path d="M0 330h640v150H0Z" fill="#e7e4d4"/>
+  <path d="M0 330h640v14H0Z" fill="#d8d4c1"/>
+  <path d="M300 360h340v120H300Z" fill="#bdb9a5"/>
   <!-- Дерево слева -->
   <path d="M70 340c-6-90 4-160 10-220" stroke="#6b5a45" stroke-width="16" fill="none" stroke-linecap="round"/>
-  <g fill="#5fae6c"><circle cx="60" cy="110" r="70"/><circle cx="130" cy="90" r="60"/><circle cx="20" cy="170" r="50"/><circle cx="150" cy="160" r="48"/></g>
-  <g fill="#4a9a59"><circle cx="90" cy="140" r="44"/><circle cx="40" cy="80" r="34"/></g>
+  <g fill="#9cbf69"><circle cx="60" cy="110" r="70"/><circle cx="130" cy="90" r="60"/><circle cx="20" cy="170" r="50"/><circle cx="150" cy="160" r="48"/></g>
+  <g fill="#84a855"><circle cx="90" cy="140" r="44"/><circle cx="40" cy="80" r="34"/></g>
   <!-- Мешки за контейнером -->
   <g>
     <ellipse cx="200" cy="208" rx="46" ry="34" fill="#2b2f2d"/><ellipse cx="270" cy="196" rx="40" ry="34" fill="#f2f2ef"/>
@@ -30,12 +30,12 @@
     <ellipse cx="365" cy="176" rx="26" ry="20" fill="#2b2f2d"/>
   </g>
   <!-- Контейнер -->
-  <path d="M150 220h290l-22 150H172Z" fill="#2f7d47"/>
-  <path d="M150 220h290l-6 34H156Z" fill="#276b3c"/>
-  <rect x="140" y="210" width="310" height="16" rx="5" fill="#35914f"/>
+  <path d="M150 220h290l-22 150H172Z" fill="#2a6443"/>
+  <path d="M150 220h290l-6 34H156Z" fill="#22573a"/>
+  <rect x="140" y="210" width="310" height="16" rx="5" fill="#347652"/>
   <circle cx="295" cy="296" r="34" fill="none" stroke="#e8f2ea" stroke-width="5"/>
   <path d="M282 286v22h26v-22M278 286h34M290 280h10" stroke="#e8f2ea" stroke-width="5" fill="none" stroke-linecap="round"/>
-  <path d="M176 378h238" stroke="#1f4f2e" stroke-width="10" stroke-linecap="round"/>
+  <path d="M176 378h238" stroke="#1a4a30" stroke-width="10" stroke-linecap="round"/>
   <circle cx="196" cy="388" r="12" fill="#1f2a24"/><circle cx="394" cy="388" r="12" fill="#1f2a24"/>
   <!-- Мусор у контейнера -->
   <ellipse cx="150" cy="380" rx="34" ry="24" fill="#2b2f2d"/><ellipse cx="462" cy="378" rx="30" ry="24" fill="#f2f2ef"/>

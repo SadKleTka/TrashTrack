@@ -14,12 +14,18 @@
 
 @* Без входа — экран-замок; карта и её API только для сотрудников *@
 <main class="map-locked" id="locked" hidden>
-    <div class="card lock-card">
-        <div class="lock-circle"><svg class="ic"><use href="/images/icons.svg#i-lock"/></svg></div>
-        <h2>Для доступа к карте необходимо войти в систему</h2>
-        <a class="btn btn-lg" href="/AuthLogin/Home/Index?return=%2FMap%2FHome%2FIndex">Войти</a>
-        <a class="btn btn-lg btn-outline" href="/AuthRegister/Home/Index">Зарегистрироваться</a>
-        <div class="notice" style="margin-top:6px;text-align:left">
+    <div class="lock-wrap">
+        <div class="page-title">
+            <a class="back-link" href="/MainMenu/Home/Index" aria-label="Назад"><svg class="ic"><use href="/images/icons.svg#i-arrow-left"/></svg></a>
+            <h1>Карта Тазалыка</h1>
+        </div>
+        <div class="lock-art">
+            <div class="lock-circle"><svg class="ic"><use href="/images/icons.svg#i-lock"/></svg></div>
+            <div class="lock-label">Для доступа к карте необходимо войти в систему</div>
+        </div>
+        <a class="btn btn-lg btn-block" href="/AuthLogin/Home/Index?return=%2FMap%2FHome%2FIndex">Войти</a>
+        <a class="btn btn-lg btn-block btn-outline" href="/AuthRegister/Home/Index">Зарегистрироваться</a>
+        <div class="notice">
             <svg class="ic"><use href="/images/icons.svg#i-info"/></svg>
             <span>Только для сотрудников Тазалыка: водителей мусоровозов и диспетчеров.</span>
         </div>
@@ -55,9 +61,9 @@
 
         <div class="side-section">
             <div class="side-section-head"><h3><svg class="ic"><use href="/images/icons.svg#i-layers"/></svg>Статус заполненности</h3></div>
-            <label class="checkline"><input type="checkbox" id="f-overflow" checked><span class="legend-dot" style="background:#dc2626"></span>Переполнен</label>
-            <label class="checkline"><input type="checkbox" id="f-full" checked><span class="legend-dot" style="background:#e0a106"></span>Полный (70–94%)</label>
-            <label class="checkline"><input type="checkbox" id="f-normal"><span class="legend-dot" style="background:#16a34a"></span>Норма (&lt; 70%)</label>
+            <label class="checkline"><input type="checkbox" id="f-overflow" checked><span class="legend-dot" style="background:#d63a2f"></span>Переполнен</label>
+            <label class="checkline"><input type="checkbox" id="f-full" checked><span class="legend-dot" style="background:#d99a0b"></span>Полный (70–94%)</label>
+            <label class="checkline"><input type="checkbox" id="f-normal"><span class="legend-dot" style="background:#4d8b3a"></span>Норма (&lt; 70%)</label>
         </div>
 
         <div class="side-section">
@@ -105,9 +111,9 @@
         </div>
 
         <div class="map-legend">
-            <div><span class="legend-dot" style="background:#16a34a"></span><span><b>Норма</b><small>&lt; 70%</small></span></div>
-            <div><span class="legend-dot" style="background:#e0a106"></span><span><b>Полный</b><small>70–94%</small></span></div>
-            <div><span class="legend-dot" style="background:#dc2626"></span><span><b>Переполнен</b><small>≥ 95% или мусор рядом</small></span></div>
+            <div><span class="legend-dot" style="background:#4d8b3a"></span><span><b>Норма</b><small>&lt; 70%</small></span></div>
+            <div><span class="legend-dot" style="background:#d99a0b"></span><span><b>Полный</b><small>70–94%</small></span></div>
+            <div><span class="legend-dot" style="background:#d63a2f"></span><span><b>Переполнен</b><small>≥ 95% или мусор рядом</small></span></div>
             <div><span class="route-line"></span><span><b>Маршрут</b></span></div>
         </div>
 
@@ -117,9 +123,12 @@
     <aside class="card side detail" id="detail" hidden></aside>
 </main>
 
+<partial name="~/Areas/_Footer.cshtml" />
+
 <script>
-    // Без токена показываем замок, с токеном — карту (до загрузки скриптов, чтобы не мигало)
-    document.getElementById(localStorage.getItem('tt_jwt') ? 'layout' : 'locked').hidden = false;
+    // Без токена показываем замок (обычная страница с подвалом), с токеном — карту на весь экран
+    if (localStorage.getItem('tt_jwt')) document.getElementById('layout').hidden = false;
+    else { document.getElementById('locked').hidden = false; document.body.classList.remove('map-page'); }
 </script>
 <script src="~/js/common.js" asp-append-version="true"></script>
 <script src="~/js/map.js" asp-append-version="true"></script>
