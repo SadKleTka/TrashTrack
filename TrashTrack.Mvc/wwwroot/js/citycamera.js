@@ -9,7 +9,7 @@
     // Если бак так и стоит полный, повторно напоминаем не чаще чем раз в 15 минут
     const REMIND_MS = 15 * 60 * 1000;
     const FULL = ['Full', 'Overflow'];
-    const MAX_FRAMES = 8;
+    const MAX_FRAMES = 3;
 
     let timer = null;
     let busy = false;
