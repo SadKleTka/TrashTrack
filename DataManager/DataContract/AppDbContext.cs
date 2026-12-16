@@ -26,6 +26,11 @@ public class AppDbContext : DbContext
     /// </summary>
     public DbSet<BinReport> BinReports { get; set; }
 
+    /// <summary>
+    /// Сами фото (байты), на них ссылаются площадки и отчёты
+    /// </summary>
+    public DbSet<PhotoFile> Photos { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

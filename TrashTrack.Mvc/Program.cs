@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Serialization;
 using DataManager.DataContract;
-using Manager.ServiceManager.Photo;
 using Microsoft.EntityFrameworkCore;
 using Service.Common.ServiceInjector;
 using TrashTrack.Mvc.MiddleWare;
@@ -28,13 +27,6 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddTheSystem(builder.Configuration);
-
-// Присланные фото лежат в wwwroot/uploads и отдаются как статика
-builder.Services.Configure<PhotoStorageOptions>(o =>
-{
-    o.RootPath = Path.Combine(builder.Environment.WebRootPath, "uploads");
-    o.UrlPrefix = "/uploads";
-});
 
 var app = builder.Build();
 

@@ -20,7 +20,7 @@ public static class ManagerInjector
         services.AddSingleton<IYoloDetector, YoloDetector>();
 
         services.AddSingleton<IPhotoInspector, PhotoInspector>();
-        services.AddSingleton<IPhotoStorage, PhotoStorage>();
+        services.AddScoped<IPhotoStorage, PhotoStorage>(); // пишет в БД, поэтому живёт столько же, сколько запрос
 
         services.AddSingleton<ITwoGisCatalog, TwoGisCatalog>();
         services.AddSingleton<ITwoGisLinkResolver, TwoGisLinkResolver>();

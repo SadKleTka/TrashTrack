@@ -11,11 +11,11 @@ ASP.NET Core MVC (.NET 10), PostgreSQL (Neon) + EF Core, JWT + BCrypt, YOLO11s �
 | Папка | Что внутри |
 |---|---|
 | `Enum/Enums` | Перечисления: статус заполненности, роль сотрудника, источник фото, итог проверки |
-| `DomainModel/Models` | `Entity/` (User, Bin, BinReport), `Model/` (запросы и ответы: Analysis, Auth, Bins, Geo, Photo, Report, Route, Schedule), `DefaultModels/` (`ExecuteResult`, `DataExecuteResult<T>`) |
+| `DomainModel/Models` | `Entity/` (User, Bin, BinReport, PhotoFile), `Model/` (запросы и ответы: Analysis, Auth, Bins, Geo, Photo, Report, Route, Schedule), `DefaultModels/` (`ExecuteResult`, `DataExecuteResult<T>`) |
 | `DataManager/DataContract` | `AppDbContext`, `Migrations/` (применяются сами при старте сайта) |
 | `Security/Authentication` | JWT: настройки, генератор токена, `AddAuthenticationModule` |
-| `Manager/ServiceManager` | `Ai/` YOLO и чтение картинок, `Photo/` EXIF и хранение фото, `TwoGis/` ссылки, поиск, район точки и маршруты 2ГИС, `Routing/` оптимизатор объезда, `Schedule/` график подворового вывоза Тазалыка, `Geo/` расстояния |
-| `Service/Common` | Бизнес-сервисы: `Analysis`, `Auth`, `Report`, `Bins`, `Route`, `Schedule`; регистрация — `AddTheSystem` |
+| `Manager/ServiceManager` | `Ai/` YOLO и чтение картинок, `Photo/` EXIF и хранение фото в БД, `TwoGis/` ссылки, поиск, район точки и маршруты 2ГИС, `Routing/` оптимизатор объезда, `Schedule/` график подворового вывоза Тазалыка, `Geo/` расстояния |
+| `Service/Common` | Бизнес-сервисы: `Analysis`, `Auth`, `Report`, `Bins`, `Route`, `Schedule`, `Photo`; регистрация — `AddTheSystem` |
 | `TrashTrack.Mvc` | Сайт: Areas (страницы), API-контроллеры `api/[controller]`, модель `AiModels/bins.onnx` |
 | `Training` | Ноутбук Colab для обучения YOLO |
 | `nuget-local`, `tools` | Пакеты ИИ для машин без nuget.org и скрипт их переноса |
@@ -42,6 +42,7 @@ ASP.NET Core MVC (.NET 10), PostgreSQL (Neon) + EF Core, JWT + BCrypt, YOLO11s �
 | `GET /api/Route/to/{binId}`, `GET /api/Route/optimal` | сотрудник | Маршрут до площадки; объезд всех полных до полигона |
 | `GET /api/Schedule?latitude=&longitude=` | все | Дни подворового вывоза Тазалыка в этом месте |
 | `GET /api/Map/config` | все | Ключ MapGL, центр и границы карты |
+| `GET /api/Photo/{id}` | все | Фото площадки из БД (на него ссылаются `photoUrl` площадок и отчётов) |
 
 Swagger со всеми методами: `/swagger`.
 
@@ -54,6 +55,8 @@ Swagger со всеми методами: `/swagger`.
 5. Справочно: есть ли рядом мусорные контейнеры в 2ГИС.
 6. Фото ближе `MergeRadiusMeters` (30 м) к известной площадке обновляет её, иначе появляется новая.
 7. Справочно: район и жилмассив площадки по 2ГИС, дни вывоза по графику и когда площадку последний раз отмечали вывезенной.
+
+Принятое фото хранится в БД (таблица `PhotoFile`), а не на диске сайта, поэтому его видят все, кто работает с этой базой. Перед сохранением фото поворачивается по EXIF, уменьшается до 1600 px по длинной стороне, сжимается в JPEG (качество 80, обычно 150–400 КБ), а EXIF с геометкой и моделью телефона стирается: фото открыто по ссылке `/api/Photo/{id}` без входа, потому что тег `<img>` не передаёт JWT. Номер фото — случайный GUID.
 
 ## График подворового вывоза
 

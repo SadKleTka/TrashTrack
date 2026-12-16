@@ -85,7 +85,7 @@ public class ReportService : IReportService
             checks.Add(Passed("ИИ", ai.Summary));
 
             // Всё проверено: сохраняем фото и отмечаем площадку на карте
-            var photoUrl = await _photoStorage.SaveAsync(submission.Photo, submission.Extension, cancellationToken);
+            var photoUrl = await _photoStorage.SaveAsync(submission.Photo, cancellationToken);
             var now = DateTime.UtcNow;
 
             var (bin, binDistance) = await FindNearestBin(place, cancellationToken);

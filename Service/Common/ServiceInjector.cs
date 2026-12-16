@@ -8,6 +8,7 @@ using Security.Authentication;
 using Service.Common.Analysis;
 using Service.Common.Auth;
 using Service.Common.Bins;
+using Service.Common.Photo;
 using Service.Common.Report;
 using Service.Common.Route;
 using Service.Common.Schedule;
@@ -46,6 +47,7 @@ public static class ServiceInjector
         services.AddScoped<IBinService, BinService>();
         services.AddScoped<IRouteService, RouteService>();
         services.AddScoped<IScheduleService, ScheduleService>();
+        services.AddScoped<IPhotoService, PhotoService>();
 
         return services;
     }

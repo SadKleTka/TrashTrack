@@ -155,6 +155,35 @@ namespace DataManager.DataContract.Migrations
                     b.ToTable("BinReport");
                 });
 
+            modelBuilder.Entity("DomainModel.Models.Entity.PhotoFile", b =>
+                {
+                    b.Property<Guid>("PhotoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PhotoId");
+
+                    b.ToTable("PhotoFile");
+                });
+
             modelBuilder.Entity("DomainModel.Models.Entity.User", b =>
                 {
                     b.Property<Guid>("UserId")

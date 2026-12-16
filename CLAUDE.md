@@ -16,8 +16,8 @@
 | `DomainModel/Models` | `Entity/` — сущности БД, `Model/<Раздел>/` — модели запросов/ответов, `DefaultModels/` — `ExecuteResult` и `DataExecuteResult<T>` (результат с данными) |
 | `DataManager/DataContract` | `AppDbContext`, `AddDataBase`, `Migrations/` (применяются при старте сайта) |
 | `Security/Authentication` | JWT (как в Мафии): `JwtOptions`, `JwtTokenGenerator`, `AddAuthenticationModule` |
-| `Manager/ServiceManager` | Отдельные процессы: нейросеть и чтение картинок (`Ai/`, ошибки ImageSharp → `InvalidImageException` в `ImageLoader`), EXIF и хранение фото (`Photo/`), 2ГИС (`TwoGis/`: ссылки, поиск, район точки, маршруты), оптимизатор объезда (`Routing/`), график подворового вывоза Тазалыка из поста мэрии (`Schedule/tazalyk-schedule.json`, правится без кода), `Geo/`. Регистрация — `AddManager` |
-| `Service/Common` | Тонкие бизнес-сервисы `Analysis`, `Auth`, `Report`, `Bins`, `Route`, `Schedule`: вызывают менеджеры и возвращают `ExecuteResult`. Регистрация — `AddTheSystem` |
+| `Manager/ServiceManager` | Отдельные процессы: нейросеть и чтение картинок (`Ai/`, ошибки ImageSharp → `InvalidImageException` в `ImageLoader`), EXIF и хранение фото в БД (`Photo/`: уменьшение до 1600 px, JPEG без EXIF, таблица `PhotoFile`), 2ГИС (`TwoGis/`: ссылки, поиск, район точки, маршруты), оптимизатор объезда (`Routing/`), график подворового вывоза Тазалыка из поста мэрии (`Schedule/tazalyk-schedule.json`, правится без кода), `Geo/`. Регистрация — `AddManager` |
+| `Service/Common` | Тонкие бизнес-сервисы `Analysis`, `Auth`, `Report`, `Bins`, `Route`, `Schedule`, `Photo`: вызывают менеджеры и возвращают `ExecuteResult`. Регистрация — `AddTheSystem` |
 | `TrashTrack.Mvc` | Страницы в `Areas/<Раздел>/` (`HomeController` + `Views/Home/Index.cshtml`, `Layout = null`), API-контроллеры `api/[controller]` |
 
 Правила:
@@ -25,7 +25,7 @@
 - API-контроллеры наследуют `TrashTrackController` и отвечают через `JsonContent(...)` (camelCase, enum строками) в форме `{ state, message, ... }`. Присланное фото проверяет `CheckPhoto(...)` оттуда же (до 10 МБ, jpg/png/webp/bmp).
 - Схема БД меняется только миграцией: `dotnet ef migrations add <Имя> --project DataManager/DataContract --startup-project TrashTrack.Mvc` (перед этим остановить запущенный сайт — он держит dll). Применяется сама при старте.
 - Страницы вызывают API кнопками через `TT.api(...)` из `wwwroot/js/common.js` (сам подставляет JWT из localStorage `tt_jwt`). Шапка — общая `Areas/_Header.cshtml`, активный пункт — `ViewData["Nav"]`.
-- Страницы и API только для сотрудников: `[Authorize]` на контроллере + `TT.requireAuth()` на странице. Регистрация — по коду `Auth:EmployeeCode`. Без входа открыты только `Report`, `Analysis`, `Schedule`, `Auth` (вход и регистрация) и `Map/config`.
+- Страницы и API только для сотрудников: `[Authorize]` на контроллере + `TT.requireAuth()` на странице. Регистрация — по коду `Auth:EmployeeCode`. Без входа открыты только `Report`, `Analysis`, `Schedule`, `Auth` (вход и регистрация), `Map/config` и `Photo` (тег img не шлёт JWT, номер фото — случайный GUID).
 - Не называть папку `Bin` (на Windows совпадает с выходной `bin/` и выпадает из сборки и git) — пишем `Bins`. Папку контроллера не называть `Route` (конфликт с `[Route]`) — `Routes`.
 
 ## Секреты
