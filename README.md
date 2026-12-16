@@ -89,6 +89,30 @@ cloudflared tunnel --url http://localhost:5013
 
 Он напечатает адрес `https://….trycloudflare.com` — откройте его на телефоне.
 
+## Деплой на Render (Docker)
+
+Сайт собирается в Docker-образ (`Dockerfile`), база остаётся на Neon. `appsettings.Local.json` в образ не попадает (`.dockerignore`): секреты задаются переменными окружения сервиса Render. Двойное подчёркивание — это вложенность в JSON:
+
+| Переменная | Что в ней |
+|---|---|
+| `ConnectionStrings__DefaultConnection` | строка подключения к Neon |
+| `TwoGis__ApiKey` | ключ 2ГИС |
+| `Jwt__Key` | ключ подписи JWT (от 32 символов) |
+| `Auth__EmployeeCode` | код регистрации сотрудников |
+
+1. Запушьте `main` на GitHub.
+2. Render → **New → Blueprint** → репозиторий `SadKleTka/TrashTrack`: Render прочитает `render.yaml` (Docker, бесплатный план, регион Огайо рядом с Neon) и спросит значения четырёх переменных. Без Blueprint: **New → Web Service** → Docker, и те же переменные вручную.
+3. Render сам соберёт образ и даст адрес `https://trashtrack-….onrender.com` — с https, поэтому камера и геолокация на телефоне работают без cloudflared. Миграции БД применяются при старте.
+
+Сайт слушает порт из переменной `PORT`, которую задаёт Render. Фото хранятся в БД, поэтому то, что диск контейнера на Render стирается при каждом перезапуске, их не трогает. Если у ключа 2ГИС ограничены домены, добавьте в его настройках домен `onrender.com`. Бесплатный сервис засыпает после 15 минут без запросов, первое открытие после этого — около минуты.
+
+Собрать и запустить образ у себя (нужен доступ к nuget.org):
+
+```bash
+docker build -t trashtrack .
+docker run -p 8080:10000 -e ConnectionStrings__DefaultConnection="..." -e TwoGis__ApiKey="..." -e Jwt__Key="..." -e Auth__EmployeeCode="..." trashtrack
+```
+
 ## Компьютер без доступа к nuget.org
 
 Пакеты ИИ (OnnxRuntime, ImageSharp) можно положить в репозиторий. На машине, где Restore прошёл (macOS, Windows, Linux), из корня репозитория:

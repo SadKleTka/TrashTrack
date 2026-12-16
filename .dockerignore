@@ -1,0 +1,22 @@
+# Сборка с Windows не нужна: образ собирает всё сам
+**/bin/
+**/obj/
+
+# Секреты не попадают в образ: на Render они задаются переменными окружения
+**/appsettings.Local.json
+
+# Не нужно сайту
+.git/
+.idea/
+.vs/
+.vscode/
+.omc/
+Training/
+runs/
+tools/
+TrashTrack.Mvc/wwwroot/uploads/
+*.user
+*.DotSettings.user
+Dockerfile
+.dockerignore
+render.yaml

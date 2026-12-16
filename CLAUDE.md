@@ -7,6 +7,7 @@
 - ASP.NET Core MVC, .NET 10, PostgreSQL + EF Core (Npgsql), JWT + BCrypt, YOLO11 → ONNX → OnnxRuntime, ImageSharp, 2ГИС MapGL + Routing API + Places API (поиск и обратный геокодер — район и жилмассив точки).
 - `dotnet build TrashTrack.sln`, `dotnet run --project TrashTrack.Mvc` → http://localhost:5013 (Swagger: `/swagger`).
 - Камера и геолокация в браузере работают только по https: для телефона — `cloudflared tunnel --url http://localhost:5013`.
+- Деплой — Docker на Render (`Dockerfile`, `render.yaml`), БД на Neon. Секреты на Render — переменные окружения `ConnectionStrings__DefaultConnection`, `TwoGis__ApiKey`, `Jwt__Key`, `Auth__EmployeeCode`; `appsettings.Local.json` в образ не попадает. Новый проект в решении — добавить его `.csproj` в шаг restore в `Dockerfile`. Диск контейнера временный: всё, что должно сохраняться, — только в БД.
 
 ## Слои (структура как в репозитории SadKleTka/Mafia)
 
@@ -30,7 +31,7 @@
 
 ## Секреты
 
-Строка подключения к БД, ключ 2ГИС, `Jwt:Key` и `Auth:EmployeeCode` — только в `TrashTrack.Mvc/appsettings.Local.json` (в `.gitignore`, шаблон `appsettings.Local.example.json`). В `appsettings.json` и в коммиты секреты не попадают. Перед коммитом проверять diff на пароли и ключи.
+Строка подключения к БД, ключ 2ГИС, `Jwt:Key` и `Auth:EmployeeCode` — только в `TrashTrack.Mvc/appsettings.Local.json` (на Render — переменные окружения) (в `.gitignore`, шаблон `appsettings.Local.example.json`). В `appsettings.json` и в коммиты секреты не попадают. Перед коммитом проверять diff на пароли и ключи.
 
 ## NuGet без интернета
 

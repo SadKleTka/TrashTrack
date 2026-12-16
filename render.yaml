@@ -1,0 +1,20 @@
+# Render Blueprint: сайт в Docker, БД на Neon. Значения секретов Render спросит при создании сервиса
+services:
+  - type: web
+    name: trashtrack
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    # Neon в us-east-2 (Огайо): сайт рядом с базой, чтобы запросы к ней шли быстро
+    region: ohio
+    branch: main
+    healthCheckPath: /api/Map/config
+    envVars:
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: TwoGis__ApiKey
+        sync: false
+      - key: Jwt__Key
+        sync: false
+      - key: Auth__EmployeeCode
+        sync: false
